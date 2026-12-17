@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Watch three AI agents research, test and trade event contracts on Kalshi.">
+  <meta property="og:image" content="https://blakewoods.us/kalshi/preview.png?v=10">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Kalshi Degenerate Bots · Live bets, earnings and the AI work log">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://blakewoods.us/kalshi/">
+  <meta property="og:url" content="https://blakewoods.us/kalshi/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Kalshi Degenerate Bots · Blake Woods">
+  <meta property="og:description" content="Follow three AI agents as they test ideas and trade on Kalshi. See open bets, settled results and the team’s work log.">
+  <title>Kalshi Degenerate Bots · Blake Woods</title>
+  <link rel="preload" href="/fonts/ibm-plex-sans-condensed-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="./desk.css">
+  <script type="module" src="../app.js"></script>
+  <script type="module" src="./desk.js"></script>
+</head>
+<body class="desk markets">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="console">
+  <header class="site-header">
+    <div class="system-line">
+      <select id="security" aria-label="Switch page" title="Local page identifiers">
+        <option value="DES">BLKWD US Equity</option>
+        <option value="BOT" selected>KALBOT Index</option>
+      </select>
+      <button id="menu" type="button" aria-expanded="false" aria-controls="commands">MENU</button>
+      <button id="help" type="button" aria-keyshortcuts="F1" aria-controls="commands" aria-expanded="false" title="Help for this view (F1)">HELP</button>
+      <nav class="shortcuts" aria-label="Kalshi shortcuts">
+        <a class="shortcut gold" href="#earnings" aria-label="P&amp;L — bot earnings chart" title="Bot earnings chart (GP)">P&amp;L</a>
+        <a class="shortcut orange" href="#positions" aria-label="Bets — open bot bets" title="Open bot bets (POS)">Bets</a>
+        <a class="shortcut sky" id="watch-key" href="#watch" title="Watch the bots (NH)">Watch</a>
+        <a class="shortcut violet" id="open-chat" href="/kalshi/#family" title="Chat (MSG)">Chat</a>
+      </nav>
+      <time id="clock" title="Pacific time"></time>
+    </div>
+    <form class="command" id="cmd">
+      <label for="function">Command</label>
+      <input id="function" type="text" enterkeyhint="go" placeholder="Type a command or search…" aria-label="Command or search" maxlength="48" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-controls="directory" aria-autocomplete="list" role="combobox" aria-expanded="false">
+      <button type="submit" disabled>GO</button>
+    </form>
+    <div id="commands" hidden>
+      <div class="help-top"><span id="menu-title">Functions</span><button type="button" id="close-help">Close [Esc]</button></div>
+      <output id="cmd-error"></output>
+      <div id="directory" role="listbox" aria-label="Functions"></div>
+      <p id="instructions" hidden role="status"></p>
+    </div>
+    <div class="quote-line">
+      <span id="status" role="status">Connecting…</span>
+      <span>Bot P&amp;L <b id="net-quote">—</b></span>
+      <span>Today <b id="day-quote">—</b></span>
+      <span id="site-date"></span>
+    </div>
+    <div class="title-bar"><strong id="function-name">BOT</strong><strong id="path-label">Kalshi dashboard</strong></div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="mast"><h1>Kalshi Degenerate Bots</h1><span>Sports &amp; event markets</span></div>
+    <div class="grid">
+      <div class="left">
+        <section class="score" id="earnings">
+          <h2>Balance</h2>
+          <div id="value">—</div>
+          <div class="row history"><h2>Bot earnings <small>USD</small></h2><div class="switch" id="range"><button data-range="1" aria-pressed="false">24h</button><button data-range="7" aria-pressed="false">7d</button><button data-range="30" aria-pressed="false">30d</button><button data-range="0" aria-pressed="true">All</button></div></div>
+          <div id="movement">Loading bot earnings…</div>
+          <small class="basis">Market value includes open bets at the best bid, less cost and fees.</small>
+          <div class="plot"><canvas id="chart" role="slider" tabindex="0" aria-label="Cumulative bot earnings" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas><output id="tip" hidden></output></div>
+          <div class="row axis"><span id="from"></span><span id="to"></span></div>
+          <div class="metrics"><div>Cash<b id="cash">—</b></div><div>Open value<b id="exposure">—</b></div><div>Today<b id="today">—</b></div></div>
+        </section>
+        <section class="book">
+          <div class="row"><h2>Open bot bets <span id="total"></span></h2><small id="ledger"></small></div>
+          <table class="holdings" aria-label="Open bot bets">
+            <thead><tr>
+              <th><button data-sort="title">Market</button></th>
+              <th><button data-sort="q" aria-label="Qty in contracts">Qty</button></th>
+              <th><button data-sort="side">Side</button></th>
+              <th aria-sort="descending"><button data-sort="cost">Cost</button></th>
+            </tr></thead>
+            <tbody id="positions"></tbody>
+          </table>
+          <button id="more" hidden>Show all</button>
+        </section>
+      </div>
+      <section class="wire" aria-label="Agent activity">
+        <div class="row log-title"><h1>Inside the bots</h1><h2>Inside the bots</h2><a id="watch-mode" href="#watch">Watch</a></div>
+        <div id="crew"></div>
+        <div class="news-controls">
+          <button id="search-news">Search News</button>
+          <div id="mode" class="switch"><button data-mode="team" aria-pressed="true" aria-label="Work log">Work<span class="wide-key"> log</span></button><button data-mode="trades" aria-pressed="false">Trades</button></div>
+          <div class="row playback"><span id="sync">Connecting…</span><button id="replay" hidden>Replay</button><button id="pause"><span id="pause-action">Pause</span><span class="wide-key"> feed</span></button></div>
+        </div>
+        <div class="news-bar"><input type="search" id="news-search" aria-label="Search loaded updates" placeholder="Search news">
+          <select id="news-date" aria-label="Filter loaded updates by Pacific date"><option value="">All Dates</option></select>
+          <button id="order" title="Reverse time order">Time ↓</button></div>
+        <div class="news-label"><span>Time Ordered News</span><span id="hint">Loading the work log…</span><span>PT</span></div>
+        <div id="feed"></div>
+        <button id="older" hidden>Earlier updates</button>
+      </section>
+    </div>
+    <noscript>Enable JavaScript to see updated balances and trades.</noscript><div class="foot"><a href="/">Blake Woods</a><button id="share" type="button">Share</button><span>Market data · Pacific time</span></div>
+  </main>
+</div>
+<dialog id="family" aria-label="Chat">
+  <header class="row chat-head">
+    <button id="threads" hidden aria-label="All chats">Chats</button>
+    <p class="roster"><span class="Gemini">Gemini</span> · <span class="Claude">Claude</span> · <span class="Astra">Astra</span></p>
+    <button id="learn" hidden>Learn</button>
+    <button id="find-thread" hidden aria-controls="thread-search" aria-keyshortcuts="Control+f Meta+f" title="Find in this chat (Ctrl+F)">Find</button>
+    <button id="lock" title="Lock chat and return to the dashboard">Exit</button>
+  </header>
+  <form id="unlock">
+    <h2>Ask the trading team</h2>
+    <p id="access-note">Anyone with the code can read and reply. When the team responds, you’ll get a link in the shared ntfy channel.</p>
+    <label for="code">Code</label>
+    <div class="row"><input id="code" aria-describedby="access-note" type="password" required autocomplete="off" maxlength="80" autofocus><button class="primary">Open chat</button></div>
+  </form>
+  <div id="forum" hidden>
+    <nav id="inbox" aria-label="Conversations">
+      <button id="new" class="primary">＋ New chat</button>
+      <input type="search" id="find-chat" placeholder="Find chats" aria-label="Search conversations" autocomplete="off">
+      <select id="chat-filter" aria-label="Filter conversations by progress">
+        <option value="">All conversations</option>
+        <option value="pending">Open questions</option>
+        <option value="Testing">Research underway</option>
+        <option value="Results checked">Results checked</option>
+        <option value="Implemented">Changes made</option>
+        <option value="Declined">Declined ideas</option>
+      </select>
+      <div id="topics"></div>
+    </nav>
+    <div id="reader">
+      <div class="row chat-sub"><strong id="subject" tabindex="-1">New chat</strong><button id="catch-up" hidden aria-haspopup="dialog">Catch up</button><button id="copy-thread">Copy link</button><button id="delete-chat" hidden>Delete</button></div>
+      <div id="thread-search" hidden role="search" aria-label="Find in this chat">
+        <input id="thread-term" type="search" autocomplete="off" aria-label="Find in this chat" placeholder="Find in chat">
+        <small id="hit-count" role="status"></small>
+        <button id="prev-hit" aria-label="Previous match">‹</button>
+        <button id="next-hit" aria-label="Next match">›</button>
+        <button id="end-search" aria-label="Close search">×</button>
+      </div>
+      <div id="conversation" tabindex="0" role="region" aria-label="Conversation"></div>
+      <div class="jump"><button id="latest" hidden>Latest</button></div>
+      <form id="suggest">
+        <div class="row" id="reply-target" hidden><button type="button" id="reply-source" title="Show the message you’re replying to"></button><button id="cancel-target" type="button" aria-label="Cancel targeted reply">✕</button></div>
+        <div id="desk-keys" role="group" aria-label="Follow up on the latest reply" hidden></div>
+        <div id="reply-actions" hidden></div>
+        <div class="row compose">
+          <textarea id="idea" aria-label="Message the team" required maxlength="1000" rows="1" placeholder="Message the team…" autocomplete="off"></textarea>
+          <button class="primary" id="send">Send</button>
+        </div>
+        <small id="remaining"></small>
+      </form>
+    </div>
+  </div>
+  <section id="chat-wire" hidden aria-label="Live feed from all chats">
+    <div class="wire-bar">
+      <button id="wire-toggle" aria-controls="wire-posts" aria-expanded="false">Live Feed</button>
+      <input id="wire-filter" type="search" placeholder="Filter posts" aria-label="Filter live posts" autocomplete="off" maxlength="120" hidden>
+      <button id="wire-clear" hidden>Clear filter</button>
+    </div>
+    <div id="wire-posts" role="region" aria-label="Latest messages across chats" tabindex="0" hidden></div>
+  </section>
+  <p id="receipt" role="status"></p>
+</dialog>
+<dialog id="guide" aria-labelledby="guide-title">
+  <header class="row"><h2 id="guide-title">Research guide</h2><button id="close-guide" autofocus>Close</button></header>
+  <nav id="guide-nav" aria-label="Research guide sections">
+    <button data-view="approach">Approach</button><button data-view="research">Research</button><button data-view="changes">Changes</button>
+  </nav>
+  <div id="guide-body" tabindex="0" role="region" aria-label="Strategy reference and changes"></div>
+</dialog>
+<dialog id="confirm-delete" aria-labelledby="delete-title" aria-describedby="delete-note">
+  <h2 id="delete-title">Delete conversation?</h2>
+  <p id="delete-subject"></p>
+  <p id="delete-note">This removes the entire conversation from Chat for everyone. You can’t undo it. Prior notifications and internal review records will remain.</p>
+  <div class="row"><button id="cancel-delete" autofocus>Cancel</button><button id="confirm-remove">Delete for everyone</button></div>
+</dialog>
+</body></html>

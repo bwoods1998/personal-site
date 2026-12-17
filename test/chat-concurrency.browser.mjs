@@ -1,0 +1,47 @@
+import {chromium,webkit,firefox} from '../.data/browser/node_modules/playwright-core/index.mjs';
+import assert from 'node:assert/strict';
+const name=process.argv[2]||'chromium',engine={chromium,webkit,firefox}[name];
+const browser=await engine.launch(engine===chromium?{executablePath:'/usr/bin/chromium'}:engine===webkit&&process.env.WEBKIT?{executablePath:process.env.WEBKIT}:{});
+try{
+ const p=await browser.newPage({hasTouch:true,isMobile:engine!==firefox,viewport:{width:390,height:844}});
+ p.setDefaultTimeout(8000);
+ const errors=[],sent=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ const t=Date.now()-6000;
+ let revision=1;
+ const messages=[{id:1,thread:1,message:'Original question',at:t},{id:2,thread:2,message:'Other conversation',at:t+1}];
+ await p.route('**/api/kalshi/feedback',route=>{
+   const body=route.request().postDataJSON();
+   if(body.view)return route.fulfill({json:{revision,messages}});
+   sent.push(body);
+   if(sent.length===1)return route.fulfill({status:503});
+   const id=5;
+   messages.push({id,thread:1,parent:1,message:body.message,at:Date.now()});revision++;
+   return route.fulfill({json:{id,thread:1}});
+ });
+ await p.goto((process.argv[3]||'http://127.0.0.1:4187')+'/kalshi/#thread-1');
+ await p.fill('#code','mock');await p.click('#unlock button');
+ await p.fill('#idea','Can you compare those days?');
+ await p.click('#send');await p.waitForSelector('#receipt.error');
+ messages.push({id:3,thread:1,message:'#1 A different topic',at:t+3});revision++;
+ await p.evaluate(()=>window.dispatchEvent(new Event('online')));
+ await p.waitForSelector('#turn-3-family-msg');
+ assert.match(await p.innerText('#reply-source'),/Original question/);
+ await p.click('#threads');await p.click('[data-topic="2"]');
+ assert.equal(await p.inputValue('#idea'),'');
+ await p.click('#threads');await p.click('[data-topic="1"]');
+ await p.click('#send');await p.waitForSelector('#turn-5-family-msg');
+ assert.equal(sent.length,2);
+ assert.equal(sent[1].message,'#1 Can you compare those days?');
+ assert.equal(sent[1].nonce,sent[0].nonce);
+ assert.equal(await p.inputValue('#idea'),'');
+ await p.fill('#idea','Private draft');
+ messages.splice(0,messages.length,...messages.filter(m=>m.thread===2));revision++;
+ await p.evaluate(()=>window.dispatchEvent(new Event('online')));
+ await p.waitForSelector('#find-chat');
+ assert.equal(await p.locator('[data-topic="1"]').count(),0);
+ assert.equal(await p.inputValue('#idea'),'');
+ assert.equal(await p.locator('#turn-5-family-msg').count(),0);
+ assert.deepEqual(errors,[]);
+ console.log(name,'interrupted send, stable parent, retry, draft isolation and remote deletion passed');
+}finally{await browser.close()}

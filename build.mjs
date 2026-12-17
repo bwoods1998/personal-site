@@ -1,28 +1,27 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile, rm } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 
 const root = new URL('./', import.meta.url);
 const output = new URL('./dist/', root);
 
 // Both directories are generated. Clearing them also retires the old Portfolio Agent output.
-for (const directory of ['assets/', 'capital/', 'portfolio/']) {
+for (const directory of ['assets/', 'capital/', 'kalshi/', 'portfolio/']) {
   await rm(new URL(directory, output), { recursive: true, force: true });
 }
-for (const directory of ['assets/', 'capital/', 'admin/']) {
+for (const directory of ['assets/', 'kalshi/', 'admin/']) {
   await mkdir(new URL(directory, output), { recursive: true });
+}
+for (const path of ['preview.png','kalshi/preview.png']) await copyFile(new URL(path,root),new URL(path,output));
+await mkdir(new URL('fonts/',output),{recursive:true});
+for(const name of ['ibm-plex-mono-latin-500-normal.woff2','ibm-plex-mono-latin-600-normal.woff2','ibm-plex-sans-condensed-latin-500-normal.woff2','ibm-plex-sans-condensed-latin-600-normal.woff2','IBM-Plex-LICENSE.txt']){
+  await copyFile(new URL('fonts/'+name,root),new URL('fonts/'+name,output));
 }
 const assets = new Map();
 for (const filename of [
-  'chart.js', 'styles.css', 'app.js', 'favicon.svg', 'admin/admin.js',
-  'capital/capital.css', 'capital/schema.js', 'capital/capital.js',
+  'styles.css', 'app.js', 'favicon.svg', 'admin/admin.js',
+  'kalshi/desk.css', 'kalshi/desk.js',
 ]) {
   let content = await readFile(new URL(filename, root));
-  if (filename === 'app.js') {
-    content = Buffer.from(content.toString().replace(
-      './chart.js', './' + assets.get('chart.js').split('/').at(-1),
-    ));
-  }
-  if (filename === 'capital/capital.js') content = Buffer.from(content.toString().replace('./schema.js', './' + assets.get('capital/schema.js').split('/').at(-1)));
   const digest = createHash('sha256').update(content).digest('hex').slice(0, 12);
   const name = filename.split('/').at(-1);
   const dot = name.lastIndexOf('.');
@@ -30,7 +29,7 @@ for (const filename of [
   assets.set(filename, asset);
   await writeFile(new URL(asset, output), content);
 }
-for (const filename of ['index.html', 'admin/index.html', 'capital/index.html']) {
+for (const filename of ['index.html', 'admin/index.html', 'kalshi/index.html']) {
   let html = await readFile(new URL(filename, root), 'utf8');
   const directory = filename.includes('/') ? filename.slice(0, filename.lastIndexOf('/') + 1) : '';
   for (const [source, target] of assets) {
@@ -47,14 +46,20 @@ for (const filename of ['index.html', 'admin/index.html', 'capital/index.html'])
 }
 
 // Prevent analytics injection outside the self-only script policy.
-const publicHtmlHeaders = ['/', '/index.html', '/capital/', '/capital/index.html']
+const publicHtmlHeaders = ['/', '/index.html', '/kalshi/', '/kalshi/index.html']
   .map(path => `${path}\n  Cache-Control: public, max-age=0, must-revalidate, no-transform\n`)
   .join('');
 await writeFile(new URL('_headers', output), `/*
   X-Content-Type-Options: nosniff
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Frame-Options: DENY
   Referrer-Policy: no-referrer
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' wss://blakewoods.us wss://www.blakewoods.us; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+/fonts/*
+  Cache-Control: public, max-age=604800
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
 /admin/*
   X-Robots-Tag: noindex, nofollow
 ${publicHtmlHeaders}`);
-console.log('Built personal site, review shell, and Long-Term Capital Management → dist/');
+console.log('Built personal site, review shell, and Kalshi Degenerate Bots → dist/');

@@ -9,3 +9,6 @@ archive/
 *.pem
 *.key
 .DS_Store
+
+__pycache__/
+lib/chat-guide.json

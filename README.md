@@ -2,59 +2,15 @@
 
 [Live website](https://blakewoods.us) · [GitHub](https://github.com/bwoods1998)
 
-Personal site for Blake Woods, with Blake Woods Stock: a fictional market guestbook. Buys add a fictional dollar; sells leave the price unchanged; optional visitor names and memos remain private until Blake approves them. No money, ownership, brokerage credentials, or trading API is involved.
+Blake Woods’ homepage features Experience and Projects. The former stock guestbook is no longer displayed. Its existing data and moderation tools are preserved.
 
-[Long-Term Capital Management](https://blakewoods.us/capital/) is the other half of the site: AI agents reading company news and trading stocks, in public. The agents read SEC filings and headlines the moment they publish, every rule is tested in shadow first, and only the ones whose evidence holds trade the Brokerage Account. Their decisions, trades and the swarm's news stream to the site as they happen.
+## [Kalshi Degenerate Bots](https://blakewoods.us/kalshi/)
 
-## Long-Term Capital Management
+The public dashboard shows a combined balance and bot earnings marked at best bid after fees. Open fills contribute contracts times the bid for the held side, less cost and fees. The NO bid is one dollar minus the YES ask. Empty bids count as zero. Bid marks do not guarantee execution at size. Hourly estimates use the latest available candle at or before each sample, with daily samples beyond 60 days. The balance includes every source of funds. The chart starts at zero, excludes personal trades and never reads deposits or withdrawals. Only automation-attributed fills appear in the open bets and trade feeds. The work log uses summaries, selected excerpts from the team thread and counts from an active audit. The dashboard streams updates over WebSocket and falls back to polling when disconnected.
 
-`/capital/` shows the swarm. The [runtime](https://github.com/bwoods1998/long-term-capital-management) owns the agents, the Gym, the money and the orders; the website only renders its publications. Visiting the page never starts a model call, an agent or a trade. The old desk and committee pages redirect to this single view. The page started over on September 26, 2026 (schema 2); [`capital/DESIGN.md`](capital/DESIGN.md) is its brief.
+The shared family code unlocks the retained conversations for everyone who has it. Open a thread to follow up or start a new one. Reviewing models receive the suggestion or a paraphrase and earlier review context. Subscribers to the family ntfy channel get a link when a response is available. The conversation stays on the website. See DEPLOYMENT.md for the review workflow.
 
-The page is five things and nothing else: **Profit** (what the Brokerage Account has made since the reset: equity less the starting balance and deposits) and **Running**; the account's **balance** over the whole record, with each deposit and each agent's opening marked; **Live**, the agents' own thoughts, trades and births typing in as they are published; **Positions**, every real position since the reset with the agent's reason and thesis, adding up to Profit to the cent; and the **Swarm** on the game's five steps, a staircase with one gold line under the two where agents trade real money on their record and how many families ever reached each. See [`capital/DESIGN.md`](capital/DESIGN.md).
-
-**Never a quote.** The data licenses behind the swarm forbid publishing quotes, bids, asks, spreads, implied vols, greeks, surfaces or fitted parameters. The checkpoint has no field for any of them: every block is an allowlist, and the Worker refuses a key it does not name. Every sentence published must be quote-free (no decimal number, no dollar or cent price, no number beside a quote word) and name no venue; the runtime's publisher masks both before it sends (`league/publish.py`), and `capital/schema.js` refuses what it missed.
-
-### Endpoints
-
-| Endpoint | Auth | Contract |
-|---|---|---|
-| `POST /api/capital/events` | `CAPITAL_PUBLISH_TOKEN` bearer | `{schema_version: 2, events: [...]}`, 1–100 events, ≤512 KiB. Replies `{stored, replayed}`. Every `account.mark` is also archived as the balance history. |
-| `POST /api/capital/history` | bearer | A backfill of `account.mark` events: archived, never rebroadcast. |
-| `POST /api/capital/checkpoint` | bearer | One schema-2 checkpoint, ≤512 KiB. Replies `{published_at, agents}`. |
-| `POST /api/capital/reset?confirm=erase-everything` | bearer | Erases the tape, balance history, checkpoint, roster and display-name registry of that record. |
-| `GET /api/capital/checkpoint` | public | Latest checkpoint, ETag, cached 5 s. 404 until the first one. |
-| `GET /api/capital/checkpoint?progress=1` | public | Opts into the optional strict agent promotion checklist. Default reads omit it so already-open older pages keep refreshing. The same opt-in works on agent roster/detail reads. |
-| `GET /api/capital/checkpoint?progress=1&positions=1` | public | Also opts into the positions ledger, in exactly this spelling. Default and `?progress=1` reads omit it. |
-| `GET /api/capital/checkpoint?progress=1&positions=1&practice=1` | public | The page's read since Sept 30, 2026: the ledger, the practice league, Claude as its own compute part and the incubator route. Every older read gets the shapes it validates (no practice block, Claude inside `other_usd`, an incubator row as an agent's, a structure without its route). |
-| `GET /api/capital/checkpoint?progress=1&positions=1&practice=1&window=1&lane=1` | public | The page's read since Oct 19, 2026: the window read plus the event lane's view under the versioned key `lane_v1` (its programs, the funnel, the goal's checkpoint, the verdict spend, the equity book's lots). Every other read is byte for byte what it was. |
-| `GET /api/capital/events?stream=&kind=&after=&limit=` | public | Newest first without `after`, oldest first following one; `limit` ≤200 (50 by default); ETag, cached 3 s. |
-| `GET /api/capital/history` | public | The Brokerage Account's balance marks, at most 2,048 points keeping the first and last. |
-| `GET /api/capital/agents`, `GET /api/capital/agents/<id>` | public | The agents of the latest checkpoint. |
-| `GET /api/capital/stream?streams=agent:condor-vrp-3,swarm` | public, same-origin | WebSocket. Sends `{"type":"hello","latest_seq":N}`, then each stored event to matching subscriptions. |
-
-**Test tape.** Every endpoint above also answers under `/api/capital/t/test/...` and `/api/capital/t/canary/...`: a separate Durable Object with its own tape, history and checkpoint, published to with the same token. `/capital/?tape=test` shows that tape on the ordinary page. Any other tape name is a 404 that wakes no object (`TAPES` in `capital/schema.js`).
-
-Events are append-only and idempotent by `id`: replaying an identical event is a no-op, and the same `id` with a different `digest` returns 409 without storing any event in that batch. Checkpoints move forward only: an older `published_at` returns 409, an identical body is a no-op, and more than a minute into the future is refused.
-
-### The checkpoint and the tape
-
-`validCheckpoint` requires `{schema_version: 2, published_at, run, account, performance, compute, gym, agents, structures}` and accepts the optional strict `trading {as_of, pnl_usd}` block (or null) and, beside it, the optional `positions {as_of, rows, earlier, other, unreconciled_usd}` ledger (or null), and the optional `practice {as_of, sessions, capital_usd, totals, rows}` league (or null; see `capital/DESIGN.md`). `compute` is `{as_of, sail_usd, claude_usd, openai_usd, thetadata_usd, market_data_usd, other_usd}`, or an older House's five parts without `claude_usd`; a block the House does not have yet is `null` and a list is empty, and the page says so. The tape has four kinds, each with one exact payload: `agent.note {text}` on `agent:<id>`, `agent.trade {action, real, underlying, structure, legs, expiry, quantity, max_loss_usd, pnl_usd, why}` on `agent:<id>`, `swarm.news {agent, text}` on `swarm` (the agent a sentence is about rides its own field, never the words), and `account.mark {equity, cash, as_of}` on `account`. The runtime's contract, with every field, is [`league/tests/fixtures/site_contract.md`](https://github.com/bwoods1998/long-term-capital-management/blob/main/league/tests/fixtures/site_contract.md); its two fixtures are the publisher's own output, and `test/league-contract.test.mjs` publishes and draws them (`LTCM_FIXTURES=<runtime>/league/tests/fixtures/`).
-
-**Profit** reads only `trading.pnl_usd`: all real-options cashflows (the agents' and the House's calibration round trips) and remaining positions at the House's current value since the reset, plus the account's other activity once the House publishes the ledger. It excludes deposits, compute and paper trading. When the ledger is published, its rows, folded earlier rows, other activity and any unreconciled difference must add up to it exactly, to the cent, or the Worker refuses the checkpoint. Missing, null or older-than-ten-minute readings display a dash, including when the publisher stops. The site never reconstructs this number from a clipped roster. **Net** is the page's own arithmetic: Profit less every open position's gain and any positive unreconciled difference, less the sum of `compute`'s six parts. It is a dash unless Profit and its ledger are fresh and the bill is itemized (names Claude), fully known and no older than ten minutes. The chart still uses `performance` for its reset boundary, with `PERFORMANCE_START_AT` and `START_EQUITY` as the fallback.
-
-The site allocates a stable LTCM partner name to each public agent ID in the Durable Object's `agent_names` table. Its ordinal survives roster clipping, retirement and restart; an explicit record reset clears it. New names cycle through the historical twelve partners, then use numerals (Meriwether 2). Public checkpoint/roster agents and agent-related events carry a strict `display_name` annotation, including WebSocket messages. Publisher POSTs cannot supply it; IDs, evidence, original payloads and digests remain unchanged. The page accepts these annotations only in public reads (`validCheckpoint(..., {publicRead: true})`).
-
-### The live tape
-
-The page opens one WebSocket per visitor through the Durable Object Hibernation API (`ctx.acceptWebSocket`), so the object sleeps between events without dropping listeners. It accepts at most 200 sockets and only from blakewoods.us, www.blakewoods.us and localhost. When the socket is unavailable the page falls back to polling `/api/capital/events?after=` every eight seconds. Sustained WebSocket connections are a Workers Paid consideration; see [deployment](DEPLOYMENT.md).
-
-Storage stays bounded: the record keeps the newest 20,000 events. Stored events are never edited; corrections are new events.
-
-## Retired: Portfolio Agent
-
-Portfolio Agent is retired and folded into Long-Term Capital Management. `/portfolio/` and everything under it answers 301 to `/capital/`; `/api/portfolio/*` answers 410 so a stale publisher fails loudly instead of writing somewhere nobody reads. Both behaviours live in `lib/retired.mjs` and are shared by the Worker and the development server. The pages, the research journal, the notifier and the bundled runtime checkpoint are removed from the working tree and preserved in Git history.
-
-The `PORTFOLIO_STATE` binding and its `v2` migration stay declared in `wrangler.jsonc`, with an inert exported class in `worker.mjs`, so the deployment keeps its existing stored object instead of orphaning it. Nothing routes to it.
+The older Capital and Portfolio pages redirect to the dashboard. Their API endpoints return 410. The previous storage classes and migrations remain intact. See [deployment](DEPLOYMENT.md) for publisher setup.
 
 ## Local
 
@@ -71,7 +27,7 @@ For the published site, `npm run admin:live` prints your private sign-in link. C
 
 To test the actual cloud runtime: `npm run dev:cloud` (http://localhost:4175). Its local database is separate from Node development and the public database. Use `SITE_URL=http://localhost:4175 npm run admin` for its review link.
 
-The Node development server serves the `/capital/` pages but not the floor API, which lives in the Durable Object: run `npm run dev:cloud` to exercise `/api/capital/*` and the live tape locally.
+The Node server serves the dashboard shell. Use Wrangler for signed snapshot tests.
 
 ## Deployment
 

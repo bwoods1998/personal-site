@@ -3,92 +3,76 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#151715">
-  <meta name="description" content="Blake Woods · Oceanside, CA. Career and free-time projects built with AI agents on an ancient MacBook revived with Omarchy Linux.">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Experience and projects from Blake Woods.">
   <meta property="og:title" content="Blake Woods">
-  <meta property="og:description" content="A home for my free-time projects.">
+  <meta property="og:description" content="Experience and projects from Blake Woods.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://blakewoods.us/">
   <link rel="canonical" href="https://blakewoods.us/">
+  <meta property="og:image" content="https://blakewoods.us/preview.png?v=10">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Blake Woods · Experience and projects">
+  <meta name="twitter:card" content="summary_large_image">
   <title>Blake Woods</title>
+  <link rel="preload" href="/fonts/ibm-plex-sans-condensed-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
   <script src="./app.js" type="module"></script>
 </head>
-<body>
+<body class="desk profile">
   <a class="skip-link" href="#main">Skip to content</a>
-  <div class="desktop">
-    <div class="window">
-      <header class="window-bar">
-        <a href="#main" class="window-name" aria-label="Blake Woods, home"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14v11H3zM1 17h18M7 17v-2m6 2v-2"/><path d="m6 8 2 2-2 2m4 0h4"/></svg>blake.html</a>
-        <span class="window-marks" aria-hidden="true"><i></i><i></i><i></i></span>
-      </header>
-      <main id="main">
-        <section class="intro" aria-labelledby="name">
-          <h1 id="name">blake <span>woods</span></h1>
-          <div class="contact"><span class="location"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M14 7c0 4-6 9-6 9S2 11 2 7a6 6 0 0 1 12 0Z"/><circle cx="8" cy="7" r="2"/></svg>Oceanside, CA</span><a href="mailto:blakewoods98@gmail.com">blakewoods98@gmail.com <span aria-hidden="true">↗</span></a><a href="https://github.com/bwoods1998" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a></div>
-        </section>
-        <section class="path" aria-labelledby="path-title">
-          <h2 id="path-title" class="section-label">Path</h2>
-          <ol class="timeline">
-            <li><h3>UC San Diego</h3><span class="path-note">School</span></li>
-            <li><h3>University of Chicago<br>Booth School of Business</h3></li>
-            <li><h3>Goldman Sachs</h3></li>
-            <li><h3>SpaceX</h3><span class="path-note current">Current</span></li>
-          </ol>
-        </section>
-        <section id="projects" class="projects" aria-labelledby="projects-title">
-          <div class="projects-copy">
-            <h2 id="projects-title" class="section-label">Projects</h2>
-            <div class="project-link project-static">
-              <span class="project-details"><span>Long-Term Capital Management</span><span class="project-description">AI agents reading company news and trading stocks, in public.</span></span>
-              <span class="project-status">In progress</span>
-            </div>
-          </div>
-        </section>
-        <section id="stock-exchange" class="stock-exchange" aria-labelledby="stock-exchange-title">
-          <h2 id="stock-exchange-title" class="section-label">Stock Exchange</h2>
-          <div class="exchange" aria-labelledby="exchange-title">
-            <div class="exchange-masthead"><h3 id="exchange-title">Blake Woods Stock</h3></div>
-            <div class="exchange-bar"><span class="ticker">$WOODS <span>SIM</span></span><span id="market-count">— trades</span></div>
-            <div class="quote"><div><span id="quote-label" class="quote-label">Last / USD</span><strong id="price">—</strong></div><span id="change">— / 24h</span></div>
-            <div class="chart-ranges" role="group" aria-label="Price history period"><button type="button" data-range="6m" aria-pressed="false">6M</button><button type="button" data-range="1y" aria-pressed="false">1Y</button><button type="button" data-range="all" aria-pressed="true">All</button></div>
-            <div class="history-chart">
-              <svg id="chart" viewBox="0 0 360 180" role="slider" tabindex="0" aria-label="Inspect Blake Woods stock price history" aria-valuemin="0" aria-valuemax="1" aria-valuenow="1">
-                <path class="chart-grid" d="M36 16H350M36 78H350M36 140H350"/>
-                <text id="chart-high" class="chart-scale" x="31" y="19" text-anchor="end"></text><text id="chart-low" class="chart-scale" x="31" y="143" text-anchor="end"></text>
-                <path id="chart-fill"/><path id="chart-line"/>
-                <path id="chart-crosshair" hidden/><circle id="chart-dot" r="3" hidden/>
-              </svg>
-              <div class="chart-dates"><span id="chart-start">Jun 2021</span><span id="chart-end">Today</span></div>
-              <p id="chart-inspect" class="chart-caption" aria-live="polite"></p>
-            </div>
-            <p class="exchange-instruction">Trade Blake Woods stock $WOODS. Leave a memo.</p>
-            <div class="trade-actions"><button type="button" data-side="buy" aria-label="Buy Blake Woods Stock">Buy <span>+$1 ↗</span></button><button type="button" data-side="sell" aria-label="Sell Blake Woods Stock">Sell <span>+$0 →</span></button></div>
-            <p id="market-status" class="market-status" role="status"></p>
-            <div class="terminal-footer"><span id="as-of">Awaiting quote</span><button id="refresh" class="text-button" type="button">Refresh ↻</button></div>
-            <section class="memos-section" aria-labelledby="memos-title"><h4 id="memos-title">Memos</h4><ol id="memos" class="memo-list"><li>Memos appear after approval.</li></ol></section>
-            <details class="market-rules"><summary>Simulation · how it works</summary><p>Fictional stock, simulated dollars. History before launch is generated. Buy +$1; sells leave the price unchanged. One automated buy of 1–10 shares daily; famous-name cameos are fictional, not endorsements. No real money or ownership. Visitor names and memos need approval. One trade/minute, five/day.</p></details>
-          </div>
-        </section>
-      </main>
-      <footer class="window-footer"><span>© <span id="year">2026</span> Blake Woods &amp; AI agents</span></footer>
+  <div class="console">
+  <header class="site-header">
+    <div class="system-line">
+      <select id="security" aria-label="Switch page" title="Local page identifiers">
+        <option value="DES" selected>BLKWD US Equity</option>
+        <option value="BOT">KALBOT Index</option>
+      </select>
+      <button id="menu" type="button" aria-expanded="false" aria-controls="commands">MENU</button>
+      <button id="help" type="button" aria-keyshortcuts="F1" aria-controls="commands" aria-expanded="false" title="Help for this view (F1)">HELP</button>
+      <a class="shortcut sky" id="kalshi-key" href="/kalshi/" title="Kalshi Degenerate Bots (BOT)">Kalshi</a>
+      <time id="clock" title="Pacific time"></time>
     </div>
-  </div>
-  <dialog id="ticket" aria-labelledby="ticket-title">
-    <form id="order-form">
-      <div class="ticket-bar"><h2 id="ticket-title">Buy Blake Woods Stock</h2><button id="close-ticket" type="button" aria-label="Close ticket">×</button></div>
-      <p class="ticket-caption">$WOODS · simulated order</p>
-      <dl class="ticket-quote"><div><dt>Last</dt><dd id="ticket-last">—</dd></div><div><dt>Estimated fill</dt><dd id="ticket-estimate">—</dd></div></dl>
-      <p class="ticket-caption">Fill may change before submission.</p>
-      <label>Name <span>optional</span><input id="order-name" name="name" maxlength="32" autocomplete="nickname"></label>
-      <label>Memo <span>optional · 160 max</span><textarea id="order-note" name="note" maxlength="160" rows="3"></textarea></label>
-      <label class="honeypot" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
-      <p class="ticket-caption">Names and memos appear only after approval.</p>
-      <p id="ticket-status" role="status"></p>
-      <button id="submit-order" type="submit">Place buy order ↗</button>
-      <p class="ticket-caption">Simulated trade. No money or ownership.<br>1 order/min · 5/day. A cookie keeps your limit.</p>
+    <form class="command" id="cmd">
+      <label for="function">Command</label>
+      <input id="function" type="text" enterkeyhint="go" placeholder="Type a command or search…" aria-label="Command or search" maxlength="48" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-controls="directory" aria-autocomplete="list" role="combobox" aria-expanded="false">
+      <button type="submit" disabled>GO</button>
     </form>
-  </dialog>
+    <div id="commands" hidden>
+      <div class="help-top"><span id="menu-title">Functions</span><button type="button" id="close-help">Close [Esc]</button></div>
+      <output id="cmd-error"></output>
+      <div id="directory" role="listbox" aria-label="Functions"></div>
+      <p id="instructions" hidden role="status"></p>
+    </div>
+    <div class="title-bar"><strong id="function-name">DES</strong><strong id="path-label">Personal profile</strong><span id="site-date"></span></div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="identity"><h1>Blake Woods</h1><button id="share" type="button">Share</button></div>
+    <div class="profile-grid">
+      <section class="panel path" aria-labelledby="experience">
+        <h2 id="experience">Experience</h2>
+        <ol class="cv">
+          <li>SpaceX<small>Current</small></li>
+          <li>Goldman Sachs</li>
+          <li>University of Chicago</li>
+          <li>UC San Diego<small>Education</small></li>
+        </ol>
+      </section>
+      <section class="panel project" aria-labelledby="projects">
+        <h2 id="projects">Projects</h2>
+        <ul class="projects">
+          <li>
+            <a href="/kalshi/" data-command="BOT">
+              <strong>Kalshi Degenerate Bots</strong>
+              <span>AI agents trading on Kalshi.</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </main>
+  </div>
 </body>
 </html>
