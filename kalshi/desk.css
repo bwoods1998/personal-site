@@ -814,3 +814,23 @@ html:has(#family[open]){overflow:hidden}
 @media(min-width:871px) and (any-pointer:coarse){
  .markets:not(.watching) :is(.score>h2,.book>.row:first-child,.log-title){min-height:46px}
 }
+
+/* Keep status text intact when the feed is delayed or unavailable. */
+.markets .site-header .quote-line #status{max-width:100%;white-space:normal}
+.markets #tip{box-sizing:border-box;max-width:100%;overflow-wrap:anywhere}
+.markets .axis{column-gap:8px}
+.markets .axis :last-child{text-align:right}
+@media(any-pointer:coarse),(max-width:730px){
+  .markets :is(#range button,#more,#older,.foot a,.holdings th button){min-height:44px}
+  .markets #range button{min-width:44px;padding-inline:5px}
+  .markets .holdings th:nth-child(2){width:max(16%,48px)}
+  .markets .holdings th:nth-child(3){width:max(12%,48px)}
+  .markets .holdings th:last-child{width:max(23%,70px)}
+  .markets .holdings th button{min-height:44px}
+}
+@media(max-width:355px){
+  .markets #range{gap:2px}
+  .markets #earnings .history{gap:4px}
+  .markets #news-search:placeholder-shown::-webkit-search-cancel-button{display:none}
+  .markets #order{padding-inline:5px}
+}
