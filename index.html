@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Experience and projects from Blake Woods.">
+  <meta property="og:title" content="Blake Woods">
+  <meta property="og:description" content="Experience and projects from Blake Woods.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://blakewoods.us/">
+  <link rel="canonical" href="https://blakewoods.us/">
+  <meta property="og:image" content="https://blakewoods.us/preview.png?v=10">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Blake Woods · Experience and projects">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Blake Woods</title>
+  <link rel="preload" href="/fonts/ibm-plex-sans-condensed-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" type="module"></script>
+</head>
+<body class="desk profile">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="console">
+  <header class="site-header">
+    <div class="system-line">
+      <select id="security" aria-label="Switch page" title="Local page identifiers">
+        <option value="DES" selected>BLKWD US Equity</option>
+        <option value="BOT">KALBOT Index</option>
+      </select>
+      <button id="menu" type="button" aria-expanded="false" aria-controls="commands">MENU</button>
+      <button id="help" type="button" aria-keyshortcuts="F1" aria-controls="commands" aria-expanded="false" title="Help for this view (F1)">HELP</button>
+      <a class="shortcut sky" id="kalshi-key" href="/kalshi/" title="Kalshi Degenerate Bots (BOT)">Kalshi</a>
+      <time id="clock" title="Pacific time"></time>
+    </div>
+    <form class="command" id="cmd">
+      <label for="function">Command</label>
+      <input id="function" type="text" enterkeyhint="go" placeholder="Type a command or search…" aria-label="Command or search" maxlength="48" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-controls="directory" aria-autocomplete="list" role="combobox" aria-expanded="false">
+      <button type="submit" disabled>GO</button>
+    </form>
+    <div id="commands" hidden>
+      <div class="help-top"><span id="menu-title">Functions</span><button type="button" id="close-help">Close [Esc]</button></div>
+      <output id="cmd-error"></output>
+      <div id="directory" role="listbox" aria-label="Functions"></div>
+      <p id="instructions" hidden role="status"></p>
+    </div>
+    <div class="title-bar"><strong id="function-name">DES</strong><strong id="path-label">Personal profile</strong><span id="site-date"></span></div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="identity"><h1>Blake Woods</h1><button id="share" type="button">Share</button></div>
+    <div class="profile-grid">
+      <section class="panel path" aria-labelledby="experience">
+        <h2 id="experience">Experience</h2>
+        <ol class="cv">
+          <li>SpaceX<small>Current</small></li>
+          <li>Goldman Sachs</li>
+          <li>University of Chicago</li>
+          <li>UC San Diego<small>Education</small></li>
+        </ol>
+      </section>
+      <section class="panel project" aria-labelledby="projects">
+        <h2 id="projects">Projects</h2>
+        <ul class="projects">
+          <li>
+            <a href="/kalshi/" data-command="BOT">
+              <strong>Kalshi Degenerate Bots</strong>
+              <span>AI agents trading on Kalshi.</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </main>
+  </div>
+</body>
+</html>
