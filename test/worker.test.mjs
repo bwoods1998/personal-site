@@ -1,3 +1,4 @@
+import { guide } from './sample-guide.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
@@ -7,6 +8,7 @@ import { tapeName, TAPES } from '../capital/schema.js';
 // the dispatch under test is the deployed file itself and not a copy of it.
 registerHooks({
   resolve(specifier, context, next) {
+    if (specifier === './lib/chat-guide.json') return {url:'data:application/json,' + encodeURIComponent(JSON.stringify(guide)),shortCircuit:true};
     if (specifier !== 'cloudflare:workers') return next(specifier, context);
     return { url: 'data:text/javascript,export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }', shortCircuit: true };
   },

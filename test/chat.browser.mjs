@@ -11,7 +11,7 @@ messages[0].evidence={at:at+500,content:{summary:'2026-11-09 to 2026-11-21 • 1
 messages[2].decision.content.status='Testing';
 messages[2].update1={at,content:{status:'Progress',action:'We compared two limits.',why:'One week remains.',tables:[{caption:'Illustrative results',columns:['Risk budget','Net USD','Days','Worst loss','Number of observations'],rows:[['Small',12,7,-20,300],['Large',25,7,-150,312]]}]}};
 messages[3].decision.content.status='Implemented';
-const guide=JSON.parse(fs.readFileSync('lib/chat-guide.json','utf8'));
+import { guide } from './sample-guide.mjs';
 let rev=1;
 const sent=[];
 await page.route('**/api/kalshi/feedback',route=>{
@@ -71,7 +71,7 @@ assert(await page.locator('#guide-body').evaluate(e=>e.scrollWidth<=e.clientWidt
 await page.setViewportSize({width:1280,height:860});
 await page.click('#guide-body summary >> nth=0');
 await page.click('#guide-body details button >> nth=0');
-assert.match(await page.inputValue('#idea'),/Data-release reader/);
+assert.match(await page.inputValue('#idea'),/Example bot 1/);
 await page.fill('#idea','');
 await page.selectOption('#chat-filter','');
 await page.click('#new');await checkChatHeading();await page.click('.welcome .ask-team >> nth=0');
