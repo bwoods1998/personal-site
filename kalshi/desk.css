@@ -834,3 +834,18 @@ html:has(#family[open]){overflow:hidden}
   .markets #news-search:placeholder-shown::-webkit-search-cancel-button{display:none}
   .markets #order{padding-inline:5px}
 }
+
+/* Touch surfaces share the function key height. Keep the existing compact
+   mode when a keyboard leaves less than 320px for the entire messenger. */
+@media(any-pointer:coarse),(max-width:730px){
+  .markets #guide :is(#guide-nav button,#close-guide,summary),
+  .markets #family :is(.chat-head button,.ask-team,.chat-sub button,.origin,.respond,summary,.wire-post,#desk-keys button,#wire-filter,#wire-toggle,#wire-clear),
+  .markets #family #thread-search :is(button,input){min-height:44px}
+  .markets #family :is(#copy-thread,.respond,#thread-search button){min-width:44px}
+  .markets #family #thread-search input{min-width:0}
+  .markets #family #chat-wire .wire-bar{padding-block:1px}
+  @container messenger (min-height:320px){
+    .markets #family #reader :is(#idea,#send,#reply-target button,#reply-actions button){min-height:44px}
+  }
+}
+#family :is(#topics,#conversation,#wire-posts),#guide #guide-body,.desk #commands{overscroll-behavior:contain}
