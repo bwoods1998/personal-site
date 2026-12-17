@@ -8,7 +8,7 @@ try{
   page.setDefaultTimeout(3500);
   await page.addInitScript(()=>{window.WebSocket=undefined});
   const now=Math.floor(Date.now()/1000);
-  const snapshot={version:2,at:now,asof:now,ledger:now,positions:[],today:0,week:0,cash:10,value:10,wire:[],trades:[],history:[[now-90000,0],[now,0]]};
+  const snapshot={version:2,at:now,asof:now,ledger:now,positions:[],today:0,week:0,cash:10,value:10,wire:[],trades:[],marked:[[now-90000,0],[now,0]],history:[[now-90000,0],[now,0]]};
   let extra={},failing=false;
   await page.route('**/api/kalshi',route=>failing?route.abort():route.fulfill({json:{...snapshot,...extra}}));
   for(const stale of ['ledger','asof','at','']){

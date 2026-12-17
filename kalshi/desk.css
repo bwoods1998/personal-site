@@ -823,13 +823,16 @@ html:has(#family[open]){overflow:hidden}
 @media(any-pointer:coarse),(max-width:730px){
   .markets :is(#range button,#more,#older,.foot a,.holdings th button){min-height:44px}
   .markets #range button{min-width:44px;padding-inline:5px}
-  .markets .holdings th:nth-child(2){width:max(16%,48px)}
-  .markets .holdings th:nth-child(3){width:max(12%,48px)}
-  .markets .holdings th:last-child{width:max(23%,70px)}
+  @media(max-width:430px){
+    .markets .holdings th:nth-child(2){width:50px}
+    .markets .holdings th:nth-child(3){width:47px}
+    .markets .holdings th:last-child{width:70px}
+  }
   .markets .holdings th button{min-height:44px}
 }
 @media(max-width:355px){
-  .markets #range{gap:2px}
+  .markets #range{gap:1px}
+  .markets #earnings .history h2{letter-spacing:-.3px}
   .markets #earnings .history{gap:4px}
   .markets #news-search:placeholder-shown::-webkit-search-cancel-button{display:none}
   .markets #order{padding-inline:5px}
@@ -840,6 +843,7 @@ html:has(#family[open]){overflow:hidden}
 @media(any-pointer:coarse),(max-width:730px){
   .markets #guide :is(#guide-nav button,#close-guide,summary),
   .markets #family :is(.chat-head button,.ask-team,.chat-sub button,.origin,.respond,summary,.wire-post,#desk-keys button,#wire-filter,#wire-toggle,#wire-clear),
+  .markets #family #conversation .bubble .question-summary,
   .markets #family #thread-search :is(button,input){min-height:44px}
   .markets #family :is(#copy-thread,.respond,#thread-search button){min-width:44px}
   .markets #family #thread-search input{min-width:0}
@@ -849,3 +853,19 @@ html:has(#family[open]){overflow:hidden}
   }
 }
 #family :is(#topics,#conversation,#wire-posts),#guide #guide-body,.desk #commands{overscroll-behavior:contain}
+
+/* Reserve one date row and the initial viewport while the first snapshot loads. */
+.markets .axis{min-height:1lh}
+.markets:not(.watching) .book:has(#positions:empty){min-height:260px}
+@media(max-width:870px){
+  .markets:not(.watching) #feed:empty{min-height:350px}
+}
+@media(max-width:570px){
+  .markets #crew{min-height:47px}
+}
+@media(any-pointer:coarse){
+  .markets:not(.watching) .book:has(#positions:empty){min-height:368px}
+}
+/* A focused tooltip can retain its old position until the next resize frame. */
+.markets .plot{overflow:clip}
+.markets #chart:focus-visible{outline-offset:-2px}
