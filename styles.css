@@ -256,3 +256,14 @@ html:has(.desk){background:black}
 @media(max-width:334px){
  .profile .site-header #kalshi-key{font-size:12px;letter-spacing:-.4px}
 }
+
+/* Keep touch hit areas aligned with the existing function keys. */
+@media(any-pointer:coarse),(max-width:730px){
+  .desk :is(.skip-link,#directory a,#close-help){min-height:44px}
+  .admin > a{display:inline-flex;align-items:center;min-height:44px}
+  .admin :is(button,input){min-height:44px}
+}
+.admin #key{display:block;font:inherit;width:100%;min-height:44px;padding:6px;margin-top:6px}
+.admin #login button{display:block;margin-top:8px}
+.admin article button{margin-block:4px}
+.admin :focus-visible{outline:2px solid var(--accent);outline-offset:2px}

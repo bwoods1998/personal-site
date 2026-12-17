@@ -354,10 +354,11 @@ function feed(){
         }else if(item.getBoundingClientRect().top>innerHeight*.55){
           item.scrollIntoView({block:'start',behavior:'instant'});
         }
-        item.classList.add('seen');
-        readStories.add(item.dataset.key);
-        if(readStories.size>500)readStories.delete(readStories.values().next().value);
       }
+      // A quick open and Escape can coalesce into one closed toggle.
+      item.classList.add('seen');
+      readStories.add(item.dataset.key);
+      if(readStories.size>500)readStories.delete(readStories.values().next().value);
       feed();
     };
     item.append(summary);
