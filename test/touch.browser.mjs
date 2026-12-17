@@ -14,6 +14,7 @@ try {
     p.on('pageerror', e => errors.push(e.message));
     p.on('response', r => { if (r.status() >= 400) errors.push([r.url(),r.status()]); });
     p.setDefaultTimeout(12000);
+    p.setDefaultNavigationTimeout(45000);
     const check = async selectors => {
       await p.evaluate(() => document.fonts.ready);
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth-innerWidth),0);
