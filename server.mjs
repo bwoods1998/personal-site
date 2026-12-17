@@ -22,16 +22,16 @@ export function createServer(api, { built = false, origin = 'http://localhost:41
       }
       if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405); res.end(); return; }
       if (url.pathname === '/admin') { res.writeHead(308, { Location: './admin/' }); res.end(); return; }
-      if (['/capital', '/capital/desk', '/capital/committee'].includes(url.pathname)) { res.writeHead(308, { Location: url.pathname + '/' }); res.end(); return; }
+      if (url.pathname === '/kalshi') { res.writeHead(308, { Location: url.pathname + '/' }); res.end(); return; }
       const path = url.pathname;
-      const pages = { '/': 'index.html', '/admin/': 'admin/index.html', '/capital/': 'capital/index.html', '/capital/desk/': 'capital/desk/index.html', '/capital/committee/': 'capital/committee/index.html' };
+      const pages = { '/': 'index.html', '/admin/': 'admin/index.html', '/kalshi/': 'kalshi/index.html', '/capital/desk/': 'capital/desk/index.html', '/capital/committee/': 'capital/committee/index.html' };
       let filename = pages[path] || path.slice(1);
       const allowed = built
-        ? /^(index\.html|(?:admin|capital|capital\/desk|capital\/committee)\/index\.html|assets\/(?:(?:styles|capital)\.[a-f0-9]{12}\.css|(?:app|admin|chart|schema|capital)\.[a-f0-9]{12}\.js|favicon\.[a-f0-9]{12}\.svg))$/
-        : /^(index\.html|styles\.css|app\.js|chart\.js|favicon\.svg|admin\/(index\.html|admin\.js)|capital\/(index\.html|capital\.(?:css|js)|schema\.js|(?:desk|committee)\/index\.html))$/;
-      if (!allowed.test(filename)) { res.writeHead(404); res.end('Not found'); return; }
+        ? /^(index\.html|(?:admin|kalshi|capital|capital\/desk|capital\/committee)\/index\.html|assets\/(?:(?:styles|desk|capital)\.[a-f0-9]{12}\.css|(?:app|desk|admin|chart|schema|capital)\.[a-f0-9]{12}\.js|favicon\.[a-f0-9]{12}\.svg))$/
+        : /^(index\.html|kalshi\/(?:index\.html|desk\.(?:css|js))|styles\.css|app\.js|chart\.js|favicon\.svg|admin\/(index\.html|admin\.js)|capital\/(index\.html|capital\.(?:css|js)|schema\.js|(?:desk|committee)\/index\.html))$/;
+      if (!allowed.test(filename) && !/^fonts\/(?:ibm-plex-(?:mono|sans-condensed)-latin-[56]00-normal\.woff2|IBM-Plex-LICENSE\.txt)$/.test(filename) && !['preview.png','kalshi/preview.png'].includes(filename)) { res.writeHead(404); res.end('Not found'); return; }
       const content = await readFile(new URL(filename, root));
-      const type = filename.endsWith('.html') ? 'text/html' : filename.endsWith('.css') ? 'text/css' : filename.endsWith('.js') ? 'text/javascript' : filename.endsWith('.json') ? 'application/json' : filename.endsWith('.png') ? 'image/png' : 'image/svg+xml';
+      const type = filename.endsWith('.woff2') ? 'font/woff2' : filename.endsWith('.txt') ? 'text/plain' : filename.endsWith('.html') ? 'text/html' : filename.endsWith('.css') ? 'text/css' : filename.endsWith('.js') ? 'text/javascript' : filename.endsWith('.json') ? 'application/json' : filename.endsWith('.png') ? 'image/png' : 'image/svg+xml';
       res.writeHead(200, { ...securityHeaders, 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-store' });
       res.end(req.method === 'HEAD' ? undefined : content);
     } catch (error) { res.writeHead(error.code === 'ENOENT' ? 404 : 503); res.end('Unable to load. Please retry.'); }

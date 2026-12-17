@@ -1,0 +1,84 @@
+import {chromium} from '../.data/browser/node_modules/playwright-core/index.mjs';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium'});
+try{
+  const page=await browser.newPage();
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.setDefaultTimeout(3500);
+  await page.addInitScript(()=>{window.WebSocket=undefined});
+  const now=Math.floor(Date.now()/1000);
+  const snapshot={version:2,at:now,asof:now,ledger:now,positions:[],today:0,week:0,cash:10,value:10,wire:[],trades:[],marked:[[now-90000,0],[now,0]],history:[[now-90000,0],[now,0]]};
+  let extra={},failing=false;
+  await page.route('**/api/kalshi',route=>failing?route.abort():route.fulfill({json:{...snapshot,...extra}}));
+  for(const stale of ['ledger','asof','at','']){
+    extra=stale?{[stale]:now-800}:{};
+    await page.goto('http://127.0.0.1:4187/kalshi/');
+    await page.waitForFunction(()=>document.querySelector('#net-quote').textContent.includes('$'));
+    assert.equal(await page.locator('#status').evaluate(el=>el.classList.contains('live')),!stale);
+    assert.equal(await page.innerText('#positions'),'No open bets.');
+    await page.click('[data-range="1"]');
+    await page.focus('#chart');await page.keyboard.press('Home');
+    assert.match(await page.innerText('#tip'),/\$0\.00/);
+  }
+  await page.focus('#menu');await page.keyboard.press('ArrowDown');
+  assert.equal(await page.getAttribute('#function','aria-activedescendant'),'option-DES');
+  assert.equal(await page.getAttribute('#option-BOT','aria-current'),'page');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'menu');
+  await page.fill('#function','open positions');
+  assert.equal(await page.locator('#directory a:visible').count(),1);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(()=>location.hash==='#positions'&&document.querySelector('#function-name').textContent==='POS');
+  const origin='http://127.0.0.1:4187';
+  assert.equal(await page.inputValue('#security'),'BOT');
+  await page.selectOption('#security','DES');
+  await page.waitForSelector('#projects');
+  assert.equal(await page.inputValue('#security'),'DES');
+  await page.fill('#function','KALBOT IN');
+  assert.deepEqual(await page.locator('#directory a:visible b').allTextContents(),['2) BOT']);
+  await page.fill('#function','KALBOT Index ');
+  assert.deepEqual(await page.locator('#directory a:visible b').allTextContents(),
+    ['2) BOT','3) NH','4) MSG','5) GP','6) POS']);
+  await page.fill('#function','kalbot index gp go');
+  assert.equal(await page.locator('#directory a:visible').count(),1);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(()=>location.hash==='#earnings'&&document.querySelector('#function-name').textContent==='GP');
+  assert.equal(await page.inputValue('#security'),'BOT');
+  await page.press('#function','ArrowUp');
+  assert.equal(await page.inputValue('#function'),'GP');
+  await page.fill('#function','BLKWD US Equity DES');
+  await page.keyboard.press('Enter');
+  await page.waitForURL(origin+'/');
+  await page.press('#function','ArrowUp');
+  await page.press('#function','ArrowUp');
+  assert.equal(await page.inputValue('#function'),'KALBOT Index GP');
+  await page.press('#function','Enter');
+  await page.waitForURL(origin+'/kalshi/#earnings');
+  await page.selectOption('#security','DES');
+  await page.waitForURL(origin+'/');
+  await page.selectOption('#security','BOT');
+  await page.waitForSelector('#earnings');
+  failing=true;
+  await page.goto('about:blank');
+  await page.goto('http://127.0.0.1:4187/kalshi/#watch');
+  await page.waitForFunction(()=>document.querySelector('#hint').textContent.includes('Retrying'));
+  assert.equal(await page.innerText('#sync'),'Offline');
+  failing=false;
+  await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+  await page.waitForFunction(()=>document.querySelector('#status').classList.contains('live'));
+  await page.evaluate(()=>window.dispatchEvent(new Event('offline')));
+  assert.match(await page.innerText('#status'),/Offline/);
+  assert.equal(await page.textContent('#value'),'$10.00');
+  await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+  await page.waitForFunction(()=>document.querySelector('#status').classList.contains('live'));
+  await page.click('#watch-mode');
+  for(const [width,height] of [[320,568],[568,320],[740,390],[871,720],[1024,768],[1920,1080]]){
+    await page.setViewportSize({width,height});
+    await page.click('#menu');
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.getElementById('commands').getBoundingClientRect().bottom<=innerHeight),String(width));
+    await page.keyboard.press('Escape');
+  }
+  assert.deepEqual(errors,[]);
+  console.log('Fresh and stale feeds, empty positions, flat charts and menu bounds passed');
+}finally{await browser.close()}

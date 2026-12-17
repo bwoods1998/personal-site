@@ -330,25 +330,25 @@ test('the reset erases the tape, the balance history, the checkpoint and the ros
 });
 
 test('the retired Portfolio Agent redirects its pages and refuses its API', async () => {
-  for (const path of ['/portfolio', '/portfolio/', '/portfolio/research/', '/capital/desk', '/capital/desk/']) {
+  for (const path of ['/capital/', '/portfolio', '/portfolio/', '/portfolio/research/', '/capital/desk', '/capital/desk/']) {
     assert.deepEqual(retiredRoute(path), { status: 301, headers: { Location: RETIRED_TARGET, 'Cache-Control': 'public, max-age=3600' }, body: '' }, path);
   }
-  for (const path of ['/api/portfolio', '/api/portfolio/state']) assert.equal(retiredRoute(path).status, 410, path);
-  for (const path of ['/capital/', '/api/capital/events', '/', '/api/exchange']) assert.equal(retiredRoute(path), null, path);
+  for (const path of ['/api/capital/events', '/api/portfolio', '/api/portfolio/state']) assert.equal(retiredRoute(path).status, 410, path);
+  for (const path of ['/kalshi/', '/api/kalshi', '/', '/api/exchange']) assert.equal(retiredRoute(path), null, path);
   const server = createServer(() => { throw new Error('No exchange calls expected'); }, { origin: 'http://localhost' });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = 'http://127.0.0.1:' + server.address().port;
   try {
-    for (const path of ['/', '/capital/', '/capital/capital.js', '/capital/capital.css', '/capital/schema.js']) assert.equal((await fetch(origin + path)).status, 200, path);
+    for (const path of ['/', '/kalshi/', '/kalshi/desk.js', '/kalshi/desk.css']) assert.equal((await fetch(origin + path)).status, 200, path);
     assert.equal((await fetch(origin + '/capital/committee/', { redirect: 'manual' })).status, 301);
-    for (const path of ['/capital/runtime.json', '/.env', '/.data/credentials.json']) assert.equal((await fetch(origin + path)).status, 404, path);
+    for (const path of ['/kalshi/runtime.json', '/.env', '/.data/credentials.json']) assert.equal((await fetch(origin + path)).status, 404, path);
   } finally { await new Promise(resolve => server.close(resolve)); }
 });
 
 // ---------------------------------------------------------------------------- the page's words
 const VENUES = /kalshi|alpaca|coinbase/i;
-test('no venue is named anywhere a visitor can read, and the page says what it is', async () => {
-  for (const file of ['capital/index.html', 'capital/capital.js', 'capital/capital.css', 'index.html', 'app.js']) {
+test('venue ban is scoped to the archived project, and the homepage links to Kalshi', async () => {
+  for (const file of ['capital/index.html', 'capital/capital.js', 'capital/capital.css']) {
     const source = await readFile(new URL(`../${file}`, import.meta.url), 'utf8');
     assert.doesNotMatch(source, VENUES, file);
   }
@@ -360,7 +360,8 @@ test('no venue is named anywhere a visitor can read, and the page says what it i
   assert.match(html, /<meta name="description" content="Long-Term Capital Management: AI agents reading company news and trading stocks\./);
   assert.match(html, /Brokerage Account/);
   const home = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(home, /Long-Term Capital Management[\s\S]{0,400}AI agents reading company news and trading stocks, in public\./);
+  assert.match(home, /Kalshi Degenerate Bots/);
+  assert.doesNotMatch(home, /Long-Term Capital Management/);
 });
 
 const SECTION_IDS = ['masthead', 'account', 'live', 'positions', 'agents'];
@@ -389,18 +390,16 @@ test('the page is five things: Profit and Running, the balance, the agents live,
 test('the build publishes the page with hashed, self-hosted assets', async () => {
   const root = await mkdtemp(join(tmpdir(), 'ltcm-build-'));
   try {
-    for (const name of ['build.mjs', 'package.json', 'index.html', 'styles.css', 'app.js', 'chart.js', 'favicon.svg', 'admin', 'capital']) {
+    for (const name of ['build.mjs', 'package.json', 'index.html', 'styles.css', 'app.js', 'chart.js', 'favicon.svg', 'fonts', 'admin', 'kalshi', 'preview.png']) {
       await cp(new URL('../' + name, import.meta.url), join(root, name), { recursive: true });
     }
     const build = () => spawnSync(process.execPath, ['build.mjs'], { cwd: root, encoding: 'utf8' });
     assert.equal(build().status, 0);
-    assert.deepEqual((await readdir(join(root, 'dist'))).sort(), ['_headers', 'admin', 'assets', 'capital', 'index.html']);
-    assert.deepEqual((await readdir(join(root, 'dist/capital'))).sort(), ['index.html']);
-    const html = await readFile(join(root, 'dist/capital/index.html'), 'utf8');
-    assert.match(html, /\.\.\/assets\/capital\.[a-f0-9]{12}\.css/);
-    assert.match(html, /\.\.\/assets\/capital\.[a-f0-9]{12}\.js/);
-    const bundle = await readFile(join(root, 'dist/assets/' + (await readdir(join(root, 'dist/assets'))).find(name => /^capital\.[a-f0-9]{12}\.js$/.test(name))), 'utf8');
-    assert.match(bundle, /from '\.\/schema\.[a-f0-9]{12}\.js'/);
+    assert.deepEqual((await readdir(join(root, 'dist'))).sort(), ['_headers', 'admin', 'assets', 'fonts', 'index.html', 'kalshi', 'preview.png']);
+    assert.deepEqual((await readdir(join(root, 'dist/kalshi'))).sort(), ['index.html','preview.png']);
+    const html = await readFile(join(root, 'dist/kalshi/index.html'), 'utf8');
+    assert.match(html, /\.\.\/assets\/desk\.[a-f0-9]{12}\.css/);
+    assert.match(html, /\.\.\/assets\/desk\.[a-f0-9]{12}\.js/);
     const headers = await readFile(join(root, 'dist/_headers'), 'utf8');
     assert.match(headers, /connect-src 'self' wss:\/\/blakewoods\.us wss:\/\/www\.blakewoods\.us/);
   } finally { await rm(root, { recursive: true, force: true }); }
