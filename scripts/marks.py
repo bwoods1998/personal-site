@@ -35,9 +35,24 @@ def live_quotes(tickers):
     return quotes
 
 
+def mark_fill(net,r,quote,hour=None):
+    # Opposite fills in the same account and market return $1 per pair.
+    # Only the residual position bears the spread at each sample.
+    key=(getattr(r,'acct',0),r.ticker,hour)
+    prior=net.get(key,0)
+    change=r.filled if r.leg=='yes' else -r.filled
+    net[key]=prior+change
+    value=r.filled*bid(r.leg,*quote)
+    if prior*change<0:
+        pairs=min(abs(prior),r.filled)
+        value+=pairs*(1-bid('yes',*quote)-bid('no',*quote))
+    return value-r.cost-r.fees
+
+
 def current(d,quotes):
     settled=d.loc[d.status=='settled','pnl'].sum()
-    gain=sum(r.filled*bid(r.leg,*quotes[r.ticker])-r.cost-r.fees
+    net={}
+    gain=sum(mark_fill(net,r,quotes[r.ticker])
              for r in d[d.status=='open'].itertuples())
     return round(float(settled+gain),2)
 
@@ -71,6 +86,7 @@ def reconstruct(d,times,roots,read):
     realized=settled.reindex(pd.to_datetime(times,unit='s',utc=True),method='ffill',fill_value=0)
     totals=realized.to_numpy(dtype=float,copy=True)
     books={}
+    net={}
     missing=set()
     for r,i,j in candles.intervals(split_fills(d,roots),times):
         if r.ticker not in books:
@@ -84,7 +100,7 @@ def reconstruct(d,times,roots,read):
                 missing.add(k)
                 continue
             _,buy,ask=book['rows'][idx]
-            totals[k]+=r.filled*bid(r.leg,buy,ask)-r.cost-r.fees
+            totals[k]+=mark_fill(net,r,(buy,ask),k)
     return [[t,round(float(totals[i]),2)] for i,t in enumerate(times) if i not in missing]
 
 
