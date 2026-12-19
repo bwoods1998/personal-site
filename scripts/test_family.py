@@ -87,6 +87,21 @@ class HistoryTest(unittest.TestCase):
 
 
 class EvidenceTest(unittest.TestCase):
+    def test_evidence_considers_the_end_of_a_long_message(self):
+        import chat_evidence as evidence
+        text='Some context. '*1000+'Compare last 2 weeks and check consistency.'
+        with tempfile.TemporaryDirectory() as tmp,patch.object(evidence,'work',Path(tmp)), \
+             patch.object(evidence,'load',return_value=evidence.pd.DataFrame({'example':[1]})), \
+             patch.object(evidence,'summarize',return_value={}) as summary, \
+             patch.object(evidence,'consistency',return_value='') as study:
+            for root in ('nfl-kalshi/data','.nflk-accounts/a2/data'):
+                ledger=Path(tmp)/root/'ledger'
+                ledger.mkdir(parents=True)
+                (ledger/'ledger.parquet').touch()
+            evidence.evidence(text)
+            self.assertEqual(summary.call_args.args[2],text)
+            study.assert_called_once_with(text)
+
     def test_ledger_dates(self):
         from chat_evidence import summarize,pd,pt
         now=pd.Timestamp('2026-12-13 12:00',tz=pt)

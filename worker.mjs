@@ -74,8 +74,6 @@ export default {
       const reply = status => new Response(null,{status,headers:{'Cache-Control':'no-store'}});
       if (request.method !== 'POST') return reply(405);
       if (request.headers.get('Origin') !== url.origin || request.headers.get('Content-Type') !== 'application/json') return reply(403);
-      const length=Number(request.headers.get('Content-Length'));
-      if (!length || length>6000) return reply(413);
       if (!env.FAMILY_CODE || !env.SESSION_SECRET) return reply(503);
       const body=await request.json().catch(()=>null);
       if (typeof body?.code !== 'string') return reply(400);
@@ -84,7 +82,7 @@ export default {
       const bucket=hash('family:'+ (request.headers.get('CF-Connecting-IP')||'local')).toString('hex');
       const feed=env.FEED.get(env.FEED.idFromName('family-v1'));
       const message=body.message===undefined ? null : typeof body.message==='string' ? body.message.trim() : '';
-      if (message!==null && (!message || message.length>1000)) return reply(400);
+      if (message==='') return reply(400);
       if (body.nonce!==undefined && (typeof body.nonce!=='string'||!/^[a-f0-9-]{36}$/i.test(body.nonce))) return reply(400);
       if ('deleteThread' in body) {
         const auth=await feed.feedback(bucket,valid,null);
@@ -95,12 +93,12 @@ export default {
       if (body.view===true) {
         const auth=await feed.feedback(bucket,valid,null);
         if (auth!==204) return reply(auth);
-        const view=await feed.discussion(Number.isSafeInteger(body.revision)?body.revision:-1);
-        if(view.messages&&body.revision===-1)view.guide=guide;
-        return Response.json(view,{headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+        return feed.discussion(Number.isSafeInteger(body.revision)?body.revision:-1,body.revision===-1);
       }
-      const nonce=body.nonce && message ? hash('retry:'+body.nonce+':'+message).toString('hex') : null;
-      const result=await feed.feedback(bucket,valid,message,nonce);
+      const nonce=valid && body.nonce && message ? hash('retry:'+body.nonce+':'+message).toString('hex') : null;
+      // Stream large text across the Worker / Durable Object boundary.
+      const payload=valid && message?.length>textPartSize ? new Response(message).body : message;
+      const result=await feed.feedback(bucket,valid,valid?payload:null,nonce);
       if (typeof result==='number') return reply(result);
       return Response.json(result,{status:201,headers:{'Cache-Control':'no-store'}});
     }
@@ -119,7 +117,7 @@ export default {
       const proof=await accept(request);
       if (proof?.purpose!=='read-suggestions' || !Number.isSafeInteger(proof.after)) return new Response(null,{status:403});
       const feed=env.FEED.get(env.FEED.idFromName('family-v1'));
-      return Response.json(await feed.inbox(proof.after,proof.sync===true),{headers:{'Cache-Control':'no-store'}});
+      return feed.inbox(proof.after,proof.sync===true);
     }
     if (url.pathname === '/api/kalshi') {
       const feed = env.FEED.get(env.FEED.idFromName('public-v1'));
@@ -158,6 +156,58 @@ export default {
   },
 };
 
+// Keep the original inline format for everyday messages. Large pastes span
+// storage rows, but still share one ID, retry token, rate-limit slot and review.
+const textPartSize = 64 * 1024;
+const textKey = (id,index) => 'text:'+id+':'+index;
+async function storeText(tx,id,message) {
+  if (message.length<=textPartSize) return {message};
+  let parts=0;
+  for(let start=0;start<message.length;){
+    let end=Math.min(start+textPartSize,message.length);
+    // Keep a supplementary Unicode character together at a part boundary.
+    if(end<message.length && /[\uD800-\uDBFF]/.test(message[end-1]))end--;
+    await tx.put(textKey(id,parts++),message.slice(start,end));
+    start=end;
+  }
+  return {parts};
+}
+async function removeMessage(tx,id,item) {
+  for(let i=0;i<(item?.parts||0);i++)await tx.delete(textKey(id,i));
+  await tx.delete('message:'+id);
+}
+
+// Keep the existing JSON wire format. A whole history can exceed the RPC
+// value size, so stream larger records directly from storage to the reader.
+function chatResponse(storage,rows,headers,key,fields) {
+  if(!rows.some(row=>row.parts))return Response.json(key?{...fields,[key]:rows}:rows,{headers});
+  async function* json(){
+    yield key ? JSON.stringify(fields).slice(0,-1)+',"'+key+'":[' : '[';
+    for(const [i,item] of rows.entries()){
+      if(i)yield ',';
+      if(!item.parts){yield JSON.stringify(item);continue}
+      const {parts,...row}=item;
+      yield JSON.stringify(row).slice(0,-1)+',"message":"';
+      for(let n=0;n<parts;n++){
+        const text=await storage.get(textKey(row.id,n));
+        if(typeof text!=='string')throw new Error('Incomplete chat message');
+        yield JSON.stringify(text).slice(1,-1);
+      }
+      yield '"}';
+    }
+    yield key ? ']}' : ']';
+  }
+  const chunks=json(),encoder=new TextEncoder();
+  return new Response(new ReadableStream({
+    async pull(controller){
+      const {value,done}=await chunks.next();
+      if(done)controller.close();
+      else controller.enqueue(encoder.encode(value));
+    },
+    cancel(){return chunks.return()}
+  }),{headers:{...headers,'Content-Type':'application/json'}});
+}
+
 export class Feed extends DurableObject {
   async fetch(request) {
     if(request.headers.get('Upgrade')?.toLowerCase()!=='websocket')return new Response(null,{status:426});
@@ -175,6 +225,7 @@ export class Feed extends DurableObject {
     return await this.ctx.storage.get('counts')||cheers.map(()=>0);
   }
   async feedback(bucket,valid,message,nonce=null) {
+    if(message instanceof ReadableStream)message=await new Response(message).text();
     const now=Date.now();
     return this.ctx.storage.transaction(async tx=>{
       const key='attempt:'+bucket;
@@ -195,7 +246,7 @@ export class Feed extends DurableObject {
       const prior=ref ? await tx.get('message:'+parent) : null;
       if (ref && !prior) return 404;
       const thread=prior?.thread ?? prior?.id ?? id;
-      await tx.put('message:'+id,{id,thread,parent,at:now,message});
+      await tx.put('message:'+id,{id,thread,parent,at:now,...await storeText(tx,id,message)});
       await tx.put('sequence',id);
       await tx.put('revision',(await tx.get('revision')||0)+1);
       if (nonce) {
@@ -207,7 +258,7 @@ export class Feed extends DurableObject {
         const priorNonce=await tx.get('nonce:'+old);
         if(priorNonce)await tx.delete('retry:'+priorNonce);
         await tx.delete('nonce:'+old);
-        await tx.delete('message:'+old);
+        await removeMessage(tx,old,await tx.get('message:'+old));
       }
       rate.sent++;
       await tx.put(key,rate);
@@ -227,11 +278,13 @@ export class Feed extends DurableObject {
       return 204;
     });
   }
-  async discussion(since) {
+  async discussion(since,includeGuide=false) {
+    const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
     const revision=await this.ctx.storage.get('revision')||0;
-    if(revision===since)return {revision};
+    if(revision===since)return Response.json({revision},{headers});
     const messages=[...(await this.ctx.storage.list({prefix:'message:',limit:300})).values()];
-    return {revision,messages:messages.sort((a,b)=>a.id-b.id)};
+    messages.sort((a,b)=>a.id-b.id);
+    return chatResponse(this.ctx.storage,messages,headers,'messages',includeGuide?{revision,guide}:{revision});
   }
   async deleteThread(thread,expected) {
     return this.ctx.storage.transaction(async tx=>{
@@ -239,12 +292,12 @@ export class Feed extends DurableObject {
       if(revision!==expected)return 409;
       const messages=await tx.list({prefix:'message:',limit:300});
       let found=false;
-      for(const [key,m] of messages){
+      for(const m of messages.values()){
         if((m.thread||m.id)!==thread)continue;
         found=true;
         const nonce=await tx.get('nonce:'+m.id);
         if(nonce)await tx.put('retry:'+nonce,410);
-        await tx.delete(key);
+        await removeMessage(tx,m.id,m);
       }
       if(!found)return 404;
       await tx.put('revision',revision+1);
@@ -254,8 +307,8 @@ export class Feed extends DurableObject {
   async inbox(after,sync=false) {
     const rows=[...(await this.ctx.storage.list({prefix:'message:',limit:300})).values()];
     const items=rows.filter(m=>m.id>after).sort((a,b)=>a.id-b.id).slice(0,20)
-      .map(({id,parent,thread,at,message})=>({id,parent,thread,at,message}));
-    return sync?{items,active:rows.map(m=>m.id)}:items;
+      .map(({id,parent,thread,at,message,parts})=>({id,parent,thread,at,message,parts}));
+    return chatResponse(this.ctx.storage,items,{'Cache-Control':'no-store'},sync?'items':null,{active:rows.map(m=>m.id)});
   }
   async latest() { return (await this.ctx.storage.get('snapshot')) ?? null; }
   async save(body) {

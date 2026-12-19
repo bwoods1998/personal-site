@@ -45,6 +45,7 @@ test('retired public pages and APIs never access storage',async()=>{
   }
 });
 const {Feed}=await import('../worker.mjs');
+const readJson=async response=>(await response).json();
 function storage(){
   const values=new Map();
   const store={list:({prefix})=>new Map([...values].filter(([k])=>k.startsWith(prefix))),get:k=>values.get(k),put:(k,v)=>values.set(k,v),delete:k=>values.delete(k),transaction:f=>f(store)};
@@ -81,12 +82,12 @@ test('family code required on both unlock and send, readback requires a separate
   assert.equal((await post('no','wrong')).status,403);
   assert.equal((await post('test-pass','  ')).status,400);
   assert.deepEqual(await (await post('test-pass','private note')).json(),{id:1,thread:1});
-  assert.equal((await feed.inbox(0))[0].message,'private note');
-  assert.equal((await feed.inbox(1)).length,0);
+  assert.equal((await readJson(feed.inbox(0)))[0].message,'private note');
+  assert.equal((await readJson(feed.inbox(1))).length,0);
   assert.equal((await post('test-pass','#99 missing')).status,404);
   assert.deepEqual(await (await post('test-pass','#1 follow up')).json(),{id:2,thread:1});
   assert.deepEqual(await (await post('test-pass','#2: and more')).json(),{id:3,thread:1});
-  assert.equal((await feed.inbox(2))[0].parent,2);
+  assert.equal((await readJson(feed.inbox(2)))[0].parent,2);
   assert.equal((await worker.fetch(req('/api/kalshi/inbox',{method:'POST'}),env)).status,403);
   await feed.save({version:2,at:40});
   assert.deepEqual(await (await worker.fetch(req('/api/kalshi'),env)).json(),{version:2,at:40});
@@ -99,7 +100,46 @@ test('a retry after an interrupted feedback response preserves its reference and
   assert.deepEqual(await feed.feedback('local',true,'check this','unique'),{id:1,thread:1});
   assert.equal(await feed.feedback('local',false,'check this','unique'),403);
   assert.deepEqual(await feed.feedback('local',true,'check this','unique'),{id:1,thread:1});
-  assert.equal((await feed.inbox(0)).length,1);
+  assert.equal((await readJson(feed.inbox(0))).length,1);
+});
+test('long family messages and replies survive storage, retry, review and deletion intact',async()=>{
+  const {feed,env}=storage();
+  Object.assign(env,{SESSION_SECRET:'test',FAMILY_CODE:'allowed'});
+  const post=params=>{
+    const body=JSON.stringify({code:'allowed',...params});
+    return worker.fetch(req('/api/kalshi/feedback',{method:'POST',body,headers:{
+      Origin:'https://blakewoods.us','Content-Type':'application/json','Content-Length':String(Buffer.byteLength(body))
+    }}),env);
+  };
+  const question='First paragraph.\n\n'+'More context 🌱. '.repeat(700)+'My actual question?';
+  const reply='#1 '+'x'.repeat(64*1024-4)+'🌊\n'+'An "observation". \\ '.repeat(25000)+'Final thought.';
+  const nonce=crypto.randomUUID();
+  assert.equal((await post({message:question,code:'wrong'})).status,403);
+  for(const message of [null,123,' '.repeat(9000)])assert.equal((await post({message})).status,400);
+  assert.deepEqual(await (await post({message:question})).json(),{id:1,thread:1});
+  for(let i=0;i<2;i++)assert.deepEqual(await (await post({message:reply,nonce})).json(),{id:2,thread:1});
+  assert.equal(await feed.respond(2,'evidence',{summary:'Checked'}),204);
+  const {messages,revision}=await (await post({view:true})).json();
+  assert.deepEqual(messages.map(m=>m.message),[question,reply]);
+  assert.equal(messages[1].evidence.content.summary,'Checked');
+  assert.equal(messages[1].parent,1);
+  assert.equal(revision,3);
+  assert.deepEqual(await (await post({view:true,revision})).json(),{revision});
+  const {items,active}=await readJson(feed.inbox(1,true));
+  assert.deepEqual(active,[1,2]);
+  assert.deepEqual(await readJson(feed.inbox(1)),items);
+  assert.deepEqual(items,[{id:2,parent:1,thread:1,at:messages[1].at,message:reply}]);
+  assert.equal((await post({deleteThread:1,revision})).status,204);
+  assert.equal((await post({message:reply,nonce})).status,410);
+  assert.equal(feed.ctx.storage.list({prefix:'text:'}).size,0);
+});
+test('retention removes the entire message when an older long conversation expires',async()=>{
+  const {feed}=storage();
+  await feed.feedback('local',true,'large message '.repeat(50000));
+  assert.ok(feed.ctx.storage.list({prefix:'text:'}).size>1);
+  for(let i=0;i<300;i++)await feed.feedback('bucket'+i,true,'short');
+  assert.equal(feed.ctx.storage.list({prefix:'text:'}).size,0);
+  assert.equal(feed.ctx.storage.list({prefix:'message:'}).size,300);
 });
 test('stream requires same-origin upgrade and never broadcasts rolled-back data',async()=>{
   for(const [headers,status] of [[{},426],[{Upgrade:'websocket',Origin:'https://example.com'},403]]){
@@ -168,11 +208,11 @@ test('shared chat deletion checks access and revision, drops replies and preserv
   assert.equal(await feed.feedback('a',true,'question','unique'),410);
   assert.equal(await feed.feedback('a',true,'#3 later'),404);
   assert.equal(await feed.respond(3,'review',{}),404);
-  const remaining=await feed.discussion(3);
+  const remaining=await readJson(feed.discussion(3));
   assert.equal(remaining.revision,4);
   assert.deepEqual(remaining.messages.map(x=>x.id),[2]);
-  assert.deepEqual((await feed.inbox(0,true)).active,[2]);
-  assert.equal((await feed.inbox(0))[0].message,'other');
+  assert.deepEqual((await readJson(feed.inbox(0,true))).active,[2]);
+  assert.equal((await readJson(feed.inbox(0)))[0].message,'other');
 });
 
 test('retired cheer controls cannot write from cached pages',async()=>{
@@ -183,7 +223,7 @@ test('retired cheer controls cannot write from cached pages',async()=>{
   const {counts,choices}=await (await worker.fetch(req('/api/kalshi/cheers'),env)).json();
   assert.equal(choices.length,4);
   assert.deepEqual(counts,[0,0,0,0]);
-  assert.deepEqual(await feed.inbox(0),[]);
+  assert.deepEqual(await readJson(feed.inbox(0)),[]);
   assert.equal(await feed.latest(),null);
 });
 

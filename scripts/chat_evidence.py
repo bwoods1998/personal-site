@@ -11,7 +11,7 @@ def requested(text,today):
     text=re.sub(r'\b(to|through|until|and)\s+the\s+(?=\d)',r'\1 ',text,flags=re.I)
     text=re.sub(r'\bbetween\s+([a-z]{3,9}\.?\s+\d{1,2})\s+and\s+',r'\1 to ',text,flags=re.I)
     def add(a,b):
-        if 0<=(b-a).days<366 and b<today and (a,b) not in results:results.append((a,b))
+        if len(results)<2 and 0<=(b-a).days<366 and b<today and (a,b) not in results:results.append((a,b))
     for a,b in re.findall(r'\b(20\d\d-\d\d-\d\d)\s*(?:to|through|until|[-–—])\s*(20\d\d-\d\d-\d\d)\b',text,re.I):
         try:add(date.fromisoformat(a),date.fromisoformat(b))
         except ValueError:pass
@@ -149,8 +149,8 @@ def evidence(text=''):
     if any(not 0<=time.time()-v/1e9<=1800 for v in before):return None
     frames=[load(p) for p in roots]
     if versions()!=before or any(f.empty for f in frames):return None
-    result=summarize(pd.concat(frames,ignore_index=True),datetime.now(pt),text[:1000])
-    study=consistency(text[:1000])
+    result=summarize(pd.concat(frames,ignore_index=True),datetime.now(pt),text)
+    study=consistency(text)
     if study and len(card(result))+len(study)+2<=2500:result['separate_study']=study
     return result
 
