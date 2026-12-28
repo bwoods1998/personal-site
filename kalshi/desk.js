@@ -728,7 +728,7 @@ $('close-guide').onclick=()=>$('guide').close();
 const recent=items=>Math.max(...items.map(m=>Math.max(m.at,m.evidence?.at||0,m.review?.at||0,...stages.map(k=>m[k]?.at||0))));
 const plain=m=>m.message.replace(/^#\d+[:\s]+/,'');
 function subject(items){
-  const first=plain(items[0]).trim().split(/\n|(?<=[.!?])\s/)[0].replace(/\s+/g,' ');
+  const first=plain(items[0]).trim().split(/\n|(?<=[.!?])\s/,1)[0].replace(/\s+/g,' ');
   if(first.length<=68)return first;
   return (first.slice(0,65).replace(/\s+\S*$/,'')||first.slice(0,65))+'…';
 }
@@ -1193,9 +1193,10 @@ $('reply-source').onclick=()=>{
 };
 function resizeComposer(){
   const follow=nearEnd();
+  const draft=idea.value,hasText=!!draft.trim();
   const last=groups.get(selected)?.at(-1);
   // Keep the question being answered stable when somebody else posts mid-draft.
-  if(!idea.value.trim()||target)draftParent=null;
+  if(!hasText||target)draftParent=null;
   else if(last){
     draftParent??=last.id;
     if(draftParent!==last.id){
@@ -1203,22 +1204,18 @@ function resizeComposer(){
       draftParent=null;
     }
   }
-  $('desk-keys').hidden=!!target||!!idea.value.trim()||sending||!(last?.review||last?.decision||last?.outcome);
+  $('desk-keys').hidden=!!target||hasText||sending||!(last?.review||last?.decision||last?.outcome);
   $('reply-target').hidden=!target;
   const source=target&&$(target.source);
-  $('reply-actions').hidden=!source||!!target?.implicit||!!idea.value.trim()||sending;
+  $('reply-actions').hidden=!source||!!target?.implicit||hasText||sending;
   write('reply-source',source?(target.implicit?'Reply to ':'')+target.who+' · '+source.querySelector('p').textContent.replace(/\s+/g,' ').slice(0,120):'');
   idea.placeholder=target?'Ask for clarification or reply…':selected?'Reply to the team…':'Ask a question or share an idea…';
-  const remaining=1000-prefix().length-idea.value.length;
-  write('remaining',remaining<100?remaining+' characters left':'');
   const unavailable=target&&!source;
-  if(unavailable){
-    write('reply-source','Original message unavailable');
-    write('remaining','Cancel this reply to send your draft to the current chat.');
-  }
-  const incomplete=/\[my idea\]/i.test(idea.value);
-  if(incomplete)write('remaining','Replace the text in brackets.');
-  $('send').disabled=!!unavailable||sending||incomplete||!idea.value.trim()||remaining<0;
+  if(unavailable)write('reply-source','Original message unavailable');
+  const incomplete=/\[my idea\]/i.test(draft);
+  write('composer-hint',unavailable?'Cancel this reply to send your draft to the current chat.':
+    incomplete?'Replace the text in brackets.':'');
+  $('send').disabled=!!unavailable||sending||incomplete||!hasText;
   idea.style.height='auto';idea.style.height=(idea.scrollHeight+2)+'px';
   if(follow&&selected)box.scrollTop=box.scrollHeight;
 }
@@ -1243,7 +1240,7 @@ async function familyPost(body){
     notice('Access expired. Enter the current code to reopen chat.',true);
     $('code').focus();
   }
-  const errors={409:'Chat updated. Review the latest messages before deleting.',410:'This chat was deleted.',429:'Please wait ten minutes before trying again.',403:'Check the code and try again.',404:'Conversation not found. Open another chat or start a new one.',400:'Enter a message of up to 1,000 characters.'};
+  const errors={409:'Chat updated. Review the latest messages before deleting.',410:'This chat was deleted.',429:'Please wait ten minutes before trying again.',403:'Check the code and try again.',404:'Conversation not found. Open another chat or start a new one.',400:'Enter a message before sending.',413:'The server could not accept this much text. Your draft is still here.'};
   throw Error(errors[response.status]||(body.view?'Could not load chat. Please try again.':'Could not confirm delivery. Retry with the same text.'));
 }
 async function refreshChat(unlock=false){

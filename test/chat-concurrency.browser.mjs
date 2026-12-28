@@ -21,7 +21,11 @@ try{
  });
  await p.goto((process.argv[3]||'http://127.0.0.1:4187')+'/kalshi/#thread-1');
  await p.fill('#code','mock');await p.click('#unlock button');
- await p.fill('#idea','Can you compare those days?');
+ const draft='Context 🌻\n\n'+'Here is another observation. '.repeat(500)+'\nCan you compare those days?';
+ assert.equal(await p.getAttribute('#idea','maxlength'),null);
+ await p.fill('#idea',draft);
+ assert.equal(await p.inputValue('#idea'),draft);
+ assert.equal(await p.isEnabled('#send'),true);
  await p.click('#send');await p.waitForSelector('#receipt.error');
  messages.push({id:3,thread:1,message:'#1 A different topic',at:t+3});revision++;
  await p.evaluate(()=>window.dispatchEvent(new Event('online')));
@@ -30,9 +34,11 @@ try{
  await p.click('#threads');await p.click('[data-topic="2"]');
  assert.equal(await p.inputValue('#idea'),'');
  await p.click('#threads');await p.click('[data-topic="1"]');
+ assert.equal(await p.inputValue('#idea'),draft);
  await p.click('#send');await p.waitForSelector('#turn-5-family-msg');
  assert.equal(sent.length,2);
- assert.equal(sent[1].message,'#1 Can you compare those days?');
+ assert.equal(sent[1].message,'#1 '+draft);
+ assert.equal(await p.textContent('#turn-5-family-msg > p'),draft);
  assert.equal(sent[1].nonce,sent[0].nonce);
  assert.equal(await p.inputValue('#idea'),'');
  await p.fill('#idea','Private draft');

@@ -420,7 +420,7 @@ html:has(#family[open]){overflow:hidden}
 #family .welcome{grid-template-columns:minmax(0,1fr)}
 #family .desk-links button{min-width:0}
 #family .welcome .resume-chat{white-space:normal}
-#family #remaining:not(:empty){display:block;color:var(--ink);padding:3px 0}
+#family #composer-hint:not(:empty){display:block;color:var(--ink);padding:3px 0}
 @media(max-height:620px){
  #family .welcome .ask-team{padding-block:4px}
 }
@@ -457,7 +457,7 @@ html:has(#family[open]){overflow:hidden}
 }
 @container reader (max-height:195px){
  #family #reader #reply-actions,#family #reader .jump:has(+ #suggest:focus-within){display:none}
- #family #reader #remaining:not(:empty){padding:0;font-size:12px}
+ #family #reader #composer-hint:not(:empty){padding:0;font-size:12px}
  #family #reader #idea{padding-block:4px;min-height:36px;max-height:36px}
  #family #reader #send{padding-block:4px;min-height:36px}
 }

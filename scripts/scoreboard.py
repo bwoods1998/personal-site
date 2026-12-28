@@ -337,7 +337,7 @@ def snapshot():
     times=[(r/'ledger/ledger.parquet').stat().st_mtime_ns for r in roots]
     marker=(times,datetime.fromtimestamp(now,pt).date())
     if cached.get('marker')!=marker:
-        d=pd.concat([load(r) for r in roots],ignore_index=True)
+        d=pd.concat([load(r).assign(acct=i) for i,r in enumerate(roots)],ignore_index=True)
         cached.update(marker=marker,orders=d,view=combined(d,now,max(times)//10**9))
     try:
         extra=marks.snapshot(cached["orders"],roots,now)

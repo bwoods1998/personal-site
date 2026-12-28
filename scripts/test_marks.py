@@ -16,6 +16,26 @@ def ledger():
 
 
 class MarkedEarnings(unittest.TestCase):
+    def test_pairs_by_account_and_hour(self):
+        t=pd.Timestamp('2026-12-12T12:00Z')
+        def row(acct,side,n,h):
+            at=t+pd.Timedelta(hours=h)
+            return dict(acct=acct,ticker='a',leg=side,filled=n,cost=n*.4,fees=.01,
+                        first_fill=at,last_fill=at,status='open',settled_time=pd.NaT,pnl=0.)
+        d=pd.DataFrame([row(1,'yes',2,0),row(2,'no',1,0),row(1,'no',3,1),row(1,'yes',.75,2)])
+        d['order_id']=d.index
+        d['settled_time']=pd.to_datetime(d.settled_time,utc=True)
+        quotes={'a':(.76,.97)}
+        # 2.75 pairs and 1.25 residual NO, including 1 in the other account.
+        expected=round(2.75+1.25*.03-6.75*.4-.04,2)
+        self.assertEqual(marks.current(d,quotes),expected)
+        self.assertEqual(marks.current(d.iloc[::-1],quotes),expected)
+        times=[int(t.timestamp())+3600*i for i in range(3)]
+        def read(_):
+            return dict(through=times[-1],rows=[[times[0],.76,.97]])
+        out=marks.reconstruct(d,times,[],read)
+        self.assertEqual([v for _,v in out],[.33,-.37,expected])
+
     def test_bid_sides_empty_and_missing(self):
         self.assertEqual(marks.bid('yes',.2,.7),.2)
         self.assertEqual(marks.bid('no',.2,.7),.3)
