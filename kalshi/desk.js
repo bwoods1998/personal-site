@@ -168,7 +168,7 @@ function updateWatch(){
   const next=location.hash==='#watch';
   if(next===watching)return;
   watching=next;stopPlayback();newsSearch.value='';newsDate.value='';
-  document.title=watching?'Inside the bots · Blake Woods':'Kalshi Degenerate Bots · Blake Woods';
+  document.title=watching?'Inside the bots · Blake Woods':'Degen Bots · Blake Woods';
   document.body.classList.toggle('watching',watching);
   $('watch-mode').href=watching?'#dashboard':'#watch';
   write('watch-mode',watching?'Dashboard':'Watch');

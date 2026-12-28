@@ -62,4 +62,4 @@ await writeFile(new URL('_headers', output), `/*
 /admin/*
   X-Robots-Tag: noindex, nofollow
 ${publicHtmlHeaders}`);
-console.log('Built personal site, review shell, and Kalshi Degenerate Bots → dist/');
+console.log('Built personal site, review shell, and Degen Bots → dist/');

@@ -360,7 +360,7 @@ test('venue ban is scoped to the archived project, and the homepage links to Kal
   assert.match(html, /<meta name="description" content="Long-Term Capital Management: AI agents reading company news and trading stocks\./);
   assert.match(html, /Brokerage Account/);
   const home = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(home, /Kalshi Degenerate Bots/);
+  assert.match(home, /Degen Bots/);
   assert.doesNotMatch(home, /Long-Term Capital Management/);
 });
 

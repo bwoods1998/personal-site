@@ -4,7 +4,7 @@
 
 Blake Woods’ homepage features Experience and Projects. The former stock guestbook is no longer displayed. Its existing data and moderation tools are preserved.
 
-## [Kalshi Degenerate Bots](https://blakewoods.us/kalshi/)
+## [Degen Bots](https://blakewoods.us/kalshi/)
 
 The public dashboard shows a combined balance and bot earnings marked at best bid after fees. Open fills contribute contracts times the bid for the held side, less cost and fees. The NO bid is one dollar minus the YES ask. Empty bids count as zero. Bid marks do not guarantee execution at size. Hourly estimates use the latest available candle at or before each sample, with daily samples beyond 60 days. The balance includes every source of funds. The chart starts at zero, excludes personal trades and never reads deposits or withdrawals. Only automation-attributed fills appear in the open bets and trade feeds. The work log uses summaries, selected excerpts from the team thread and counts from an active audit. The dashboard streams updates over WebSocket and falls back to polling when disconnected.
 
