@@ -28,10 +28,6 @@
 <div class="console">
   <header class="site-header">
     <div class="system-line">
-      <select id="security" aria-label="Switch page" title="Local page identifiers">
-        <option value="DES">BLKWD US Equity</option>
-        <option value="BOT" selected>KALBOT Index</option>
-      </select>
       <button id="menu" type="button" aria-expanded="false" aria-controls="commands">MENU</button>
       <button id="help" type="button" aria-keyshortcuts="F1" aria-controls="commands" aria-expanded="false" title="Help for this view (F1)">HELP</button>
       <nav class="shortcuts" aria-label="Kalshi shortcuts">
@@ -59,7 +55,7 @@
       <span>Today <b id="day-quote">—</b></span>
       <span id="site-date"></span>
     </div>
-    <div class="title-bar"><strong id="function-name">BOT</strong><strong id="path-label">Kalshi dashboard</strong></div>
+    <div class="title-bar"><select id="security" aria-label="Switch page" title="Local page identifiers"><option value="DES">BLKWD US Equity</option><option value="BOT" selected>KALBOT Index</option><option value="GEN">GENIUS Index</option></select><strong id="function-name">BOT</strong><strong id="path-label">Kalshi dashboard</strong></div>
   </header>
   <main id="main" tabindex="-1">
     <div class="mast"><h1>Degen Bots</h1><span>Sports &amp; event markets</span></div>
@@ -71,8 +67,8 @@
           <div class="row history"><h2>Bot earnings <small>USD</small></h2><div class="switch" id="range"><button data-range="1" aria-pressed="false">24h</button><button data-range="7" aria-pressed="false">7d</button><button data-range="30" aria-pressed="false">30d</button><button data-range="0" aria-pressed="true">All</button></div></div>
           <div id="movement">Loading bot earnings…</div>
           <small class="basis">Market value includes open bets at the best bid, less cost and fees.</small>
-          <div class="plot"><canvas id="chart" role="slider" tabindex="0" aria-label="Cumulative bot earnings" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas><output id="tip" hidden></output></div>
-          <div class="row axis"><span id="from"></span><span id="to"></span></div>
+          <div class="plot"><canvas id="chart" role="slider" tabindex="0" aria-label="Cumulative bot earnings" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas><output id="tip" class="sr-only" hidden></output></div>
+          <div class="row axis sr-only"><span id="from"></span><span id="to"></span></div>
           <div class="metrics"><div>Cash<b id="cash">—</b></div><div>Open value<b id="exposure">—</b></div><div>Today<b id="today">—</b></div></div>
         </section>
         <section class="book">

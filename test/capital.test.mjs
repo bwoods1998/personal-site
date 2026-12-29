@@ -390,12 +390,12 @@ test('the page is five things: Profit and Running, the balance, the agents live,
 test('the build publishes the page with hashed, self-hosted assets', async () => {
   const root = await mkdtemp(join(tmpdir(), 'ltcm-build-'));
   try {
-    for (const name of ['build.mjs', 'package.json', 'index.html', 'styles.css', 'app.js', 'chart.js', 'favicon.svg', 'fonts', 'admin', 'kalshi', 'geniuses', 'preview.png']) {
+    for (const name of ['build.mjs', 'package.json', 'index.html', 'sitemap.xml', 'styles.css', 'app.js', 'chart.js', 'desk-chart.js', 'favicon.svg', 'fonts', 'admin', 'kalshi', 'geniuses', 'preview.png']) {
       await cp(new URL('../' + name, import.meta.url), join(root, name), { recursive: true });
     }
     const build = () => spawnSync(process.execPath, ['build.mjs'], { cwd: root, encoding: 'utf8' });
     assert.equal(build().status, 0);
-    assert.deepEqual((await readdir(join(root, 'dist'))).sort(), ['_headers', 'admin', 'assets', 'fonts', 'geniuses', 'index.html', 'kalshi', 'preview.png']);
+    assert.deepEqual((await readdir(join(root, 'dist'))).sort(), ['_headers', 'admin', 'assets', 'fonts', 'geniuses', 'index.html', 'kalshi', 'preview.png', 'sitemap.xml']);
     assert.deepEqual((await readdir(join(root, 'dist/kalshi'))).sort(), ['index.html','preview.png']);
     assert.deepEqual((await readdir(join(root, 'dist/geniuses'))).sort(), ['index.html','killer.json','preview.png']);
     const html = await readFile(join(root, 'dist/kalshi/index.html'), 'utf8');
