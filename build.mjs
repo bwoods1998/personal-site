@@ -5,13 +5,13 @@ const root = new URL('./', import.meta.url);
 const output = new URL('./dist/', root);
 
 // Both directories are generated. Clearing them also retires the old Portfolio Agent output.
-for (const directory of ['assets/', 'capital/', 'kalshi/', 'portfolio/']) {
+for (const directory of ['assets/', 'capital/', 'kalshi/', 'geniuses/', 'portfolio/']) {
   await rm(new URL(directory, output), { recursive: true, force: true });
 }
-for (const directory of ['assets/', 'kalshi/', 'admin/']) {
+for (const directory of ['assets/', 'kalshi/', 'geniuses/', 'admin/']) {
   await mkdir(new URL(directory, output), { recursive: true });
 }
-for (const path of ['preview.png','kalshi/preview.png']) await copyFile(new URL(path,root),new URL(path,output));
+for (const path of ['preview.png','kalshi/preview.png','geniuses/preview.png','geniuses/killer.json']) await copyFile(new URL(path,root),new URL(path,output));
 await mkdir(new URL('fonts/',output),{recursive:true});
 for(const name of ['ibm-plex-mono-latin-500-normal.woff2','ibm-plex-mono-latin-600-normal.woff2','ibm-plex-sans-condensed-latin-500-normal.woff2','ibm-plex-sans-condensed-latin-600-normal.woff2','IBM-Plex-LICENSE.txt']){
   await copyFile(new URL('fonts/'+name,root),new URL('fonts/'+name,output));
@@ -20,6 +20,7 @@ const assets = new Map();
 for (const filename of [
   'styles.css', 'app.js', 'favicon.svg', 'admin/admin.js',
   'kalshi/desk.css', 'kalshi/desk.js',
+  'geniuses/geniuses.css', 'geniuses/geniuses.js',
 ]) {
   let content = await readFile(new URL(filename, root));
   const digest = createHash('sha256').update(content).digest('hex').slice(0, 12);
@@ -29,7 +30,7 @@ for (const filename of [
   assets.set(filename, asset);
   await writeFile(new URL(asset, output), content);
 }
-for (const filename of ['index.html', 'admin/index.html', 'kalshi/index.html']) {
+for (const filename of ['index.html', 'admin/index.html', 'kalshi/index.html', 'geniuses/index.html']) {
   let html = await readFile(new URL(filename, root), 'utf8');
   const directory = filename.includes('/') ? filename.slice(0, filename.lastIndexOf('/') + 1) : '';
   for (const [source, target] of assets) {
@@ -46,7 +47,7 @@ for (const filename of ['index.html', 'admin/index.html', 'kalshi/index.html']) 
 }
 
 // Prevent analytics injection outside the self-only script policy.
-const publicHtmlHeaders = ['/', '/index.html', '/kalshi/', '/kalshi/index.html']
+const publicHtmlHeaders = ['/', '/index.html', '/kalshi/', '/kalshi/index.html', '/geniuses/', '/geniuses/index.html']
   .map(path => `${path}\n  Cache-Control: public, max-age=0, must-revalidate, no-transform\n`)
   .join('');
 await writeFile(new URL('_headers', output), `/*

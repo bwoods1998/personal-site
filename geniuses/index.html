@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="AI Geniuses — Three AI geniuses in my DGX Spark.">
+  <meta property="og:image" content="https://blakewoods.us/geniuses/preview.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="AI Geniuses · Three AI geniuses in my DGX Spark">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://blakewoods.us/geniuses/">
+  <meta property="og:url" content="https://blakewoods.us/geniuses/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AI Geniuses · Blake Woods">
+  <meta property="og:description" content="Three AI geniuses in my DGX Spark. One never learns, one keeps a diary, and one learns overnight from what really happened.">
+  <title>AI Geniuses · Blake Woods</title>
+  <link rel="preload" href="/fonts/ibm-plex-sans-condensed-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="./geniuses.css">
+  <script type="module" src="../app.js"></script>
+  <script type="module" src="./geniuses.js"></script>
+</head>
+<body class="desk markets geniuses">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="console">
+  <header class="site-header">
+    <div class="system-line">
+      <select id="security" aria-label="Switch page" title="Local page identifiers">
+        <option value="DES">BLKWD US Equity</option>
+        <option value="BOT">KALBOT Index</option>
+        <option value="GEN" selected>GENIUS Index</option>
+      </select>
+      <button id="menu" type="button" aria-expanded="false" aria-controls="commands">MENU</button>
+      <button id="help" type="button" aria-keyshortcuts="F1" aria-controls="commands" aria-expanded="false" title="Help for this view (F1)">HELP</button>
+      <time id="clock" title="Pacific time"></time>
+    </div>
+    <form class="command" id="cmd">
+      <label for="function">Command</label>
+      <input id="function" type="text" enterkeyhint="go" placeholder="Type a command or search…" aria-label="Command or search" maxlength="48" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-controls="directory" aria-autocomplete="list" role="combobox" aria-expanded="false">
+      <button type="submit" disabled>GO</button>
+    </form>
+    <div id="commands" hidden>
+      <div class="help-top"><span id="menu-title">Functions</span><button type="button" id="close-help">Close [Esc]</button></div>
+      <output id="cmd-error"></output>
+      <div id="directory" role="listbox" aria-label="Functions"></div>
+      <p id="instructions" hidden role="status"></p>
+    </div>
+    <div class="quote-line">
+      <span id="status" role="status">Not started yet</span>
+      <span>Day <b id="day-quote">0 / 244</b></span>
+      <span>Sealed <b id="sealed-quote">0</b></span>
+      <span id="site-date"></span>
+    </div>
+    <div class="title-bar"><strong id="function-name">GEN</strong><strong id="path-label">AI Geniuses</strong></div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div class="mast">
+      <h1>AI Geniuses</h1>
+      <span class="tagline">Three AI geniuses in my DGX Spark.</span>
+    </div>
+
+    <div class="grid">
+      <section class="score" id="lead">
+        <div class="row">
+          <h2>Does experience make an AI wiser?</h2>
+        </div>
+        <div id="value">—</div>
+        <div id="movement">Loading…</div>
+        <div class="legend" aria-label="Chart legend">
+          <span><i class="swatch poincare"></i><b class="name-poincare">Poincaré</b> learns overnight</span>
+          <span><i class="swatch laplace"></i><b class="name-laplace">Laplace</b> never learns (0)</span>
+          <span><i class="swatch pascal"></i><b class="name-pascal">Pascal</b> keeps a diary (no curve yet)</span>
+        </div>
+        <div class="plot">
+          <canvas id="killer-chart" role="slider" tabindex="0" aria-label="Does experience make an AI wiser" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
+          <output class="tip" id="killer-tip" hidden></output>
+        </div>
+        <div class="row axis"><span id="killer-from"></span><span id="killer-to"></span></div>
+        <details class="chart-notes" id="killer-notes">
+          <summary id="killer-notes-summary">Method picked on the same 2025 questions, so this flatters it. <b>▸ Details</b></summary>
+          <ul id="killer-notes-list">
+            <li>All three start from the same Mistral model, read only news from before each question, and seal every answer before reality grades it.</li>
+            <li>Poincaré’s learning method is still being tested.</li>
+          </ul>
+        </details>
+      </section>
+
+      <section class="score" id="run">
+        <div class="row">
+          <h2>Spark run progress</h2>
+          <span class="panel-badge muted-badge" id="run-badge">PREPARING</span>
+        </div>
+        <div class="metrics four">
+          <div>Day<b id="r-day">0 / 244</b></div>
+          <div>Done<b id="r-done">—</b></div>
+          <div>Expected end<b id="r-eta">—</b></div>
+          <div>Last update<b id="r-updated">—</b></div>
+        </div>
+        <div class="legend" aria-label="Run progress legend">
+          <span><i class="swatch laplace"></i>Work done</span>
+          <span><i class="swatch plan"></i>Plan</span><span id="r-sealed-inline" hidden></span>
+        </div>
+        <div class="plot">
+          <canvas id="run-chart" role="slider" tabindex="0" aria-label="Spark run progress" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
+          <output class="tip" id="run-tip" hidden></output>
+        </div>
+        <div class="row axis"><span id="run-from"></span><span id="run-to"></span></div>
+      </section>
+    </div>
+
+    <noscript>Enable JavaScript to see the charts and live run progress.</noscript>
+    <div class="foot">
+      <a href="/">Blake Woods</a>
+      <button id="share" type="button">Share</button>
+      <span>DGX Spark · Mistral · Pacific time</span>
+    </div>
+  </main>
+</div>
+</body>
+</html>

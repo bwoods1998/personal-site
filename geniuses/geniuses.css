@@ -1,0 +1,109 @@
+/* AI Geniuses desk layout and chart styles */
+:root{--laplace:#ffffff;--pascal:#ff00ff;--poincare:#ef9b21}
+#status{color:var(--accent)}
+#status.live{color:var(--sage)}
+#status.warn{color:var(--ink)}
+#status.stop{color:var(--down)}
+.live:before{content:'';display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:currentColor;box-shadow:0 0 9px #b8ce9160}
+.mast,.row,.foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:3px;align-items:stretch}
+.grid>*{min-width:0}
+section{border:1px solid var(--line);background:black}
+.markets .score{background:black;padding:0 12px 11px;display:flex;flex-direction:column}
+.markets h2{margin:0;color:var(--white);font-size:16px;font-weight:500;letter-spacing:normal;text-transform:none}
+.score>.row:first-child,.score>h2{
+  margin:0 -12px;padding:1px 6px;background:var(--bevel);border-top:0;min-height:24px
+}
+@media(min-width:871px){
+  .markets :is(.score>.row:first-child,.score>h2){display:flex;align-items:center;min-height:26px}
+}
+.markets .site-header button{padding:0}
+.markets .site-header #close-help{padding:5px}
+.markets .quote-line{flex-wrap:wrap;row-gap:2px}
+.markets .quote-line>span{white-space:nowrap}
+.markets .site-header .quote-line #status{max-width:100%;white-space:normal}
+
+/* Masthead */
+.markets .mast{padding:6px 3px 5px;align-items:baseline;flex-wrap:wrap;gap:2px 12px}
+.markets .mast h1{font-size:23px;color:var(--white)}
+.markets .mast .tagline{color:var(--blue);font-size:16px}
+
+/* Score & Chart panels */
+#value{font-size:28px;line-height:1.15;letter-spacing:normal;color:white;margin:5px 0 2px;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 10px}
+#value small{font:500 16px/1.2 DeskText,sans-serif;color:var(--poincare)}
+#movement{font-size:16px;display:flex;flex-wrap:wrap;gap:0 .45em;font-variant-numeric:tabular-nums;color:var(--muted)}
+.up{color:var(--sage)!important}.down{color:var(--down)!important}
+.metrics,.axis,.foot{color:var(--muted);font-size:13px}
+.panel-badge{font:500 12px/1 Plex,monospace;color:#080808;background:var(--ink);padding:2px 5px;text-transform:uppercase;white-space:nowrap}
+.panel-badge.live-badge{background:var(--sage);color:#030803}
+.panel-badge.warn-badge{background:var(--ink);color:#080808}
+.panel-badge.stop-badge{background:var(--down);color:#080808}
+.panel-badge.muted-badge{background:#343b42;color:var(--white)}
+
+.plot{position:relative;margin:10px 0 5px;overflow:clip}
+canvas{width:100%;height:215px;display:block;touch-action:pan-y;cursor:crosshair}
+canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.tip{position:absolute;pointer-events:none;top:0;background:var(--ink);color:black;border:1px solid black;padding:3px 6px;font-size:14px;line-height:1.2;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;z-index:2}
+.axis{min-height:1lh;column-gap:8px}
+.axis :last-child{text-align:right}
+
+/* Slim 4-number row above Chart 2 */
+.metrics.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:7px 0 4px;padding:0 0 6px;gap:6px;border-bottom:1px solid #262a2e}
+.metrics>div{color:var(--ink);min-width:0}
+.metrics b{display:block;font-size:17px;line-height:1.2;margin-top:2px;font-weight:500;color:white;overflow-wrap:anywhere}
+
+/* Legend carrying the three names and habits */
+.legend{display:flex;flex-wrap:wrap;gap:3px 12px;margin:5px 0 1px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.legend b{font-weight:600}
+.name-poincare{color:var(--poincare)}
+.name-laplace{color:var(--laplace)}
+.name-pascal{color:var(--pascal)}
+.swatch{display:inline-block;width:12px;height:2px;vertical-align:middle}
+.swatch.poincare{background:var(--poincare)}
+.swatch.laplace{background:var(--laplace)}
+.swatch.pascal{background:var(--pascal)}
+.swatch.plan{background:none;border-top:1px dashed #9aa4b2;height:0}
+
+.chart-notes{margin-top:6px;border-top:1px solid #262a2e;padding-top:5px}
+.chart-notes summary{cursor:pointer;color:var(--muted);font-size:13px;line-height:1.35;list-style:none}
+.chart-notes summary::-webkit-details-marker{display:none}
+.chart-notes summary b{color:var(--blue);font-weight:500}
+.chart-notes summary:hover{color:var(--white)}
+.chart-notes ul{margin:6px 0 0;padding-left:16px;color:var(--muted);font-size:13px;line-height:1.38}
+.chart-notes li+li{margin-top:3px}
+
+/* Footer */
+.foot{padding:10px 3px 16px;font-size:13px;color:var(--muted)}
+.foot #share{color:var(--blue);background:none;border:0;font-size:14px;padding:6px}
+.foot #share:hover{text-decoration:underline}
+
+/* Responsive breakpoints */
+@media(max-width:870px){
+  .markets .console{max-width:710px}
+  .grid{grid-template-columns:1fr;gap:8px}
+}
+@media(max-width:570px){
+  .markets .score{padding:0 8px 9px}
+  .score>.row:first-child,.score>h2{margin:0 -8px}
+  .markets .mast{padding:5px 2px 4px}
+  .markets .mast h1{font-size:21px}
+  .markets .mast .tagline{font-size:14px}
+  .markets h2{font-size:14px}
+  #value{font-size:24px;margin:4px 0 2px}
+  #value small{font-size:14px}
+  #movement{font-size:14px}
+  .markets .metrics,.markets .axis,.legend,.chart-notes summary{font-size:12px}
+  .markets .metrics b{font-size:clamp(12px,3.6vw,15px)}
+  .metrics.four{gap:4px}
+  canvas{height:168px}
+  .tip{font-size:12px;padding:2px 5px}
+  .markets .foot{flex-wrap:wrap;font-size:12px}
+}
+@media(max-width:480px){
+  .markets .site-header .system-line{gap:3px;padding-inline:0}
+  .markets #security{padding-left:4px}
+}
+@media(pointer:coarse),(max-width:730px){
+  .foot a{display:inline-flex;align-items:center;min-height:40px}
+}
