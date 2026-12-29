@@ -107,8 +107,8 @@ function renderFunctions(next){
 const guidance={
   DES:'Choose a project using the amber selector. Type KALBOT Index GP and press GO for earnings. The symbols are local to this site.',
   BOT:'KALBOT Index is the site code for the combined bots. GP opens earnings, POS shows open bets and NH opens the live work log.',
-  GEN:'All three start from the same Mistral model, read only news from before each question, and seal every answer before reality grades it. Poincaré’s learning method is still being tested. GP opens the lead chart and RUN opens run progress.',
-  RUN:'Clock-time progress: share of questions answered against the straight dashed plan line. Flat means stopped; below the dashes means slow. No scores are shown here.',
+  GEN:'All three start from the same Mistral model, read only news from before each question, and seal every answer before reality grades it. Run badges: RUNNING means on pace, SLOW means more than 15% behind plan over the last hour, STOPPED means no new forecasts for 30 minutes, no update for 10 minutes, or a reported stop. GP opens the lead chart and RUN opens run progress.',
+  RUN:'Clock-time progress: share of questions answered against the straight dashed plan line. Badges: RUNNING means on pace, SLOW means more than 15% behind plan over the last hour, STOPPED means no new forecasts for 30 minutes, no update for 10 minutes, or a reported stop. No scores are shown here.',
   NH:'Enter a number and press GO to read a story. Use ↑ and ↓ to browse, Esc to close. NH ASTRA filters by source. NH restores all agents. MENU selects functions. Pause freezes the feed.',
   GP:'Choose a range, then touch the chart or use Left and Right to inspect a day. Home and End jump to the first and last points.',
   POS:'Select a column heading to sort. Select it again to reverse the order. Cost includes fees.',

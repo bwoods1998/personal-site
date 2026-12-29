@@ -28,7 +28,7 @@ const chartBasename = chartAsset.split('/').at(-1);
 for (const filename of [
   'styles.css', 'app.js', 'favicon.svg', 'admin/admin.js',
   'kalshi/desk.css', 'kalshi/desk.js',
-  'geniuses/geniuses.css', 'geniuses/geniuses.js',
+  'geniuses/geniuses.css', 'geniuses/no-js.css', 'geniuses/geniuses.js',
 ]) {
   let content = await readFile(new URL(filename, root));
   if (filename.endsWith('.js')) {

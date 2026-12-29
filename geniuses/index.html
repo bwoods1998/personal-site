@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#000000">
   <meta name="description" content="AI Geniuses — Three AI geniuses in my DGX Spark.">
   <meta property="og:image" content="https://blakewoods.us/geniuses/preview.png?v=1">
@@ -14,12 +14,13 @@
   <meta property="og:url" content="https://blakewoods.us/geniuses/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="AI Geniuses · Blake Woods">
-  <meta property="og:description" content="Three AI geniuses in my DGX Spark. One never learns, one keeps a diary, and one learns overnight from what really happened.">
+  <meta property="og:description" content="Three AI geniuses in my DGX Spark. One never learns, one takes notes, and one learns from outcomes.">
   <title>AI Geniuses · Blake Woods</title>
   <link rel="preload" href="/fonts/ibm-plex-sans-condensed-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="./geniuses.css">
+  <noscript><link rel="stylesheet" href="./no-js.css"></noscript>
   <script type="module" src="../app.js"></script>
   <script type="module" src="./geniuses.js"></script>
 </head>
@@ -28,13 +29,12 @@
 <div class="console">
   <header class="site-header">
     <div class="system-line">
-      <select id="security" aria-label="Switch page" title="Local page identifiers">
-        <option value="DES">BLKWD US Equity</option>
-        <option value="BOT">KALBOT Index</option>
-        <option value="GEN" selected>GENIUS Index</option>
-      </select>
       <button id="menu" type="button" aria-expanded="false" aria-controls="commands">MENU</button>
       <button id="help" type="button" aria-keyshortcuts="F1" aria-controls="commands" aria-expanded="false" title="Help for this view (F1)">HELP</button>
+      <nav class="shortcuts" aria-label="Site shortcuts">
+        <a class="shortcut gold" href="/" title="Personal profile (DES)">Home</a>
+        <a class="shortcut sky" href="/kalshi/" title="Degen Bots (BOT)">Kalshi</a>
+      </nav>
       <time id="clock" title="Pacific time"></time>
     </div>
     <form class="command" id="cmd">
@@ -49,12 +49,12 @@
       <p id="instructions" hidden role="status"></p>
     </div>
     <div class="quote-line">
-      <span id="status" role="status">Connecting…</span>
+      <span id="status" role="status">Starts soon</span>
       <span>Day <b id="day-quote">—</b></span>
       <span>Sealed <b id="sealed-quote">—</b></span>
       <span id="site-date"></span>
     </div>
-    <div class="title-bar"><strong id="function-name">GEN</strong><strong id="path-label">AI Geniuses</strong></div>
+    <div class="title-bar"><select id="security" aria-label="Switch page" title="Local page identifiers"><option value="DES">BLKWD US Equity</option><option value="BOT">KALBOT Index</option><option value="GEN" selected>GENIUS Index</option></select><strong id="function-name">GEN</strong><strong id="path-label">AI Geniuses</strong></div>
   </header>
 
   <main id="main" tabindex="-1">
@@ -67,32 +67,42 @@
       <section class="score" id="lead">
         <div class="row">
           <h2>Does experience make an AI wiser?</h2>
+          <span class="panel-badge" id="lead-badge">PRACTICE 2025</span>
         </div>
         <div id="value">—</div>
         <div id="movement">Loading…</div>
         <div class="legend" aria-label="Chart legend">
-          <span><i class="swatch poincare"></i><b class="name-poincare">Poincaré</b> learns overnight</span>
-          <span><i class="swatch laplace"></i><b class="name-laplace">Laplace</b> never learns (0)</span>
-          <span><i class="swatch pascal"></i><b class="name-pascal">Pascal</b> keeps a diary (no curve yet)</span>
+          <span><i class="swatch poincare"></i><b class="name-poincare">Poincaré</b> learns from outcomes</span>
+          <span><i class="swatch laplace"></i><b class="name-laplace">Laplace</b> never learns</span>
+          <span><i class="swatch pascal"></i><b class="name-pascal">Pascal</b> takes notes</span>
         </div>
         <div class="plot">
           <canvas id="killer-chart" role="slider" tabindex="0" aria-label="Does experience make an AI wiser" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
-          <output class="tip" id="killer-tip" hidden></output>
+          <output class="tip sr-only" id="killer-tip" hidden></output>
         </div>
-        <div class="row axis"><span id="killer-from"></span><span id="killer-to"></span></div>
-        <details class="chart-notes" id="killer-notes">
-          <summary id="killer-notes-summary">Method picked on the same 2025 questions, so this flatters it. <b>▸ Details</b></summary>
-          <ul id="killer-notes-list">
-            <li>All three start from the same Mistral model, read only news from before each question, and seal every answer before reality grades it.</li>
-            <li>Poincaré’s learning method is still being tested.</li>
-          </ul>
-        </details>
+        <div class="row axis sr-only"><span id="killer-from"></span><span id="killer-to"></span></div>
+        <p class="note">Practice result, expect less in the real test. <button type="button" class="explain-key" id="why-lead" aria-expanded="false" aria-controls="explain-lead">Explain this chart</button></p>
+      </section>
+
+      <section class="explain" id="explain-lead" aria-label="The first chart explained" hidden>
+        <ol>
+          <li><h3>The question</h3><p>A language model normally stops learning when its training ends. Its weights, the billions of numbers that hold what it knows, no longer change, which makes it a <dfn>frozen model</dfn>. This experiment tests whether a model forecasts better if it keeps learning from the outcomes of its own predictions, known as <dfn>continual learning</dfn>.</p></li>
+          <li><h3>The setup</h3><p>Three copies of the same 14-billion-weight Mistral model run on one desktop computer. Each assigns a probability to real events, such as 70%. The events are already decided, but every forecast uses only information available on its date, like testing a trading strategy on past prices. This is called a <dfn>backtest</dfn>.</p></li>
+          <li><h3>The three forecasters</h3><p><b class="name-laplace">Laplace</b> never learns and serves as the <dfn>baseline</dfn>, the reference for the other two. His probabilities still get a standard correction for over- and underconfidence, called <dfn>calibration</dfn>, to keep the comparison fair. <b class="name-pascal">Pascal</b> takes notes on his past forecasts and rereads them. His weights stay the same, which is known as <dfn>in-context learning</dfn>. He joins in the main test and has no line here yet. <b class="name-poincare">Poincaré</b> learns directly from the outcomes.</p></li>
+          <li><h3>How Poincaré learns</h3><p>Inside the model, each question becomes a list of 5,120 numbers, its <dfn>hidden state</dfn>. Questions the model sees as similar get similar numbers. By comparing these numbers with what actually happened, a formula estimates where the model’s probabilities run too high or too low, and corrects the next forecasts. The formula, <dfn>ridge regression</dfn>, makes only small corrections when evidence is thin. It is updated weekly in this practice and nightly in the main test.</p></li>
+          <li><h3>The score</h3><p>Forecasts are graded by the squared distance between the probability and the outcome, known as the <dfn>Brier score</dfn>. An 80% forecast scores 0.04 if the event happens (0.2 × 0.2) and 0.64 if it does not (0.8 × 0.8), so confident mistakes cost the most. Lower is better. Laplace averaged 0.201 and Poincaré 0.184, which is 8.3% less error.</p></li>
+          <li><h3>The orange line</h3><p>The line is a running total of Poincaré’s advantage over Laplace across 3,112 questions. One point equals 0.01 of Brier score. When it rises, Poincaré is forecasting better than Laplace, and when it falls, worse. It stayed flat until mid-August and left the blue zone in late October.</p></li>
+          <li><h3>The blue zone</h3><p>Two equally good forecasters would still drift apart by chance, just as ten flips of a fair coin can easily give seven heads. The blue zone is the range that chance alone would explain about 95% of the time at any given date. A result outside it is called <dfn>statistically significant</dfn>.</p></li>
+          <li><h3>The control</h3><p>To check that the outcomes themselves make the difference, Poincaré was also trained on randomly shuffled outcomes, like a <dfn>control group</dfn> in medical trials. His advantage disappeared: −16 points instead of 5,191.</p></li>
+          <li><h3>The limitations</h3><p>A much simpler method, using only how often each type of question resolves yes (its <dfn>base rate</dfn>), already achieves about 70% of this advantage. The learning method was also selected on these same questions, which tends to overstate results, a problem known as <dfn>overfitting</dfn>. And these practice forecasts were made without reading the news.</p></li>
+          <li><h3>The main test</h3><p>The main test covers 244 days of 2026 and 10,701 questions that were not used to develop the method. All of them were decided after the model’s release, so the answers cannot be in its training data. Every forecast is sealed before it is graded. This is a <dfn>held-out test</dfn>, and the second chart follows it. If learning turns out not to help, this page will say so.</p></li>
+        </ol>
       </section>
 
       <section class="score" id="run">
         <div class="row">
-          <h2>Spark run progress</h2>
-          <span class="panel-badge muted-badge" id="run-badge">CONNECTING</span>
+          <h2 id="run-heading">Spark run progress</h2>
+          <span class="panel-badge muted-badge" id="run-badge">STARTS SOON</span>
         </div>
         <div class="metrics four">
           <div>Day<b id="r-day">—</b></div>
@@ -100,19 +110,24 @@
           <div>Expected end<b id="r-eta">—</b></div>
           <div>Last update<b id="r-updated">—</b></div>
         </div>
-        <div class="legend" aria-label="Run progress legend">
-          <span><i class="swatch laplace"></i>Work done</span>
-          <span><i class="swatch plan"></i>Plan</span><span id="r-sealed-inline" hidden></span>
-        </div>
         <div class="plot">
           <canvas id="run-chart" role="slider" tabindex="0" aria-label="Spark run progress" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
-          <output class="tip" id="run-tip" hidden></output>
+          <output class="tip sr-only" id="run-tip" hidden></output>
         </div>
-        <div class="row axis"><span id="run-from"></span><span id="run-to"></span></div>
+        <div class="row axis sr-only"><span id="run-from"></span><span id="run-to"></span></div>
+        <p class="note"><span id="run-note">Work done against plan.</span> <button type="button" class="explain-key" id="why-run" aria-expanded="false" aria-controls="explain-run">Explain this chart</button></p>
+      </section>
+
+      <section class="explain" id="explain-run" aria-label="The second chart explained" hidden>
+        <ol id="explain-run-list">
+          <li><h3>What is running</h3><p>The computer moves through 244 days of 2026 in order. For each day, the models read only news published before it, forecast that day’s questions and seal the answers. Outcomes become available for learning only after they were known in reality. Testing in this order is called <dfn>walk-forward validation</dfn>.</p></li>
+          <li><h3>How to read it</h3><p>The white line is the share of all questions forecast so far, and the dashed line is the planned pace. The slope is the <dfn>throughput</dfn>, the amount of work completed per hour. A flat line means the run has stopped.</p></li>
+          <li><h3>Why no results yet</h3><p>Forecasts stay sealed until Poincaré’s learning method is final, so that nobody can adjust it after seeing how it performs. Researchers call this a <dfn>blind analysis</dfn>, similar to a blinded medical trial.</p></li>
+        </ol>
       </section>
     </div>
 
-    <noscript>Enable JavaScript to see the charts and live run progress.</noscript>
+    <noscript>JavaScript is off, so live charts are paused. The full explanation is shown above.</noscript>
     <div class="foot">
       <a href="/">Blake Woods</a>
       <button id="share" type="button">Share</button>

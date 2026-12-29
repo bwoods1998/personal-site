@@ -1,5 +1,8 @@
-// AI Geniuses charts and interactions. Pure vanilla JS, zero external requests.
-// Header navigation, command bar, MENU/HELP, and clock are driven by ../app.js.
+// AI Geniuses charts and interactions using shared ../desk-chart.js.
+// Supports both Chart 2 states with zero release needed:
+//   1) Clock-time run progress against dashed plan (before Poincare's method is locked)
+//   2) Live error curve on new questions (Laplace=100%, Poincare orange, Pascal magenta, luck zone)
+import { drawDeskChart, niceTicks } from '../desk-chart.js';
 
 const $ = (id) => document.getElementById(id);
 const write = (id, v) => { const el = $(id); if (el) el.textContent = v; };
@@ -7,18 +10,17 @@ const intFmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const signedPts = (n) => (n > 0 ? '+' : '') + intFmt.format(Math.round(n));
 const tz = 'America/Los_Angeles';
 const shortDayFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-const compactDayFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const stampPtFmt = new Intl.DateTimeFormat('en-US', { timeZone: tz, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 const COLOR_LAPLACE = '#ffffff';
 const COLOR_PASCAL = '#ff00ff';
-const COLOR_POINCARE = '#ef9b21';
+const COLOR_POINCARE = '#ffa028';
 
 // Run health badge thresholds (tested against real rehearsal nights)
-const SLOW_WINDOW_MS = 60 * 60 * 1000;      // 1 hour rolling window
-const SLOW_BEHIND_FRACTION = 0.15;          // >15% behind plan over last hour => SLOW
-const STALL_STOP_MS = 30 * 60 * 1000;       // 30 min with nothing sealed => STOPPED
-const NO_MESSAGE_STOP_MS = 10 * 60 * 1000;  // 10 min with no message => STOPPED
+const SLOW_WINDOW_MS = 60 * 60 * 1000;
+const SLOW_BEHIND_FRACTION = 0.15;
+const STALL_STOP_MS = 30 * 60 * 1000;
+const NO_MESSAGE_STOP_MS = 10 * 60 * 1000;
 const DEFAULT_TOTAL_QUESTIONS = 10701;
 
 function parseUtcDay(iso) {
@@ -26,10 +28,10 @@ function parseUtcDay(iso) {
   return Date.parse(iso.length === 10 ? iso + 'T00:00:00Z' : iso);
 }
 
-function fmtIsoDay(iso, compact = false) {
+function fmtIsoDay(iso) {
   if (!iso) return '';
   const ms = parseUtcDay(iso);
-  return Number.isNaN(ms) ? String(iso) : (compact ? compactDayFmt : shortDayFmt).format(new Date(ms));
+  return Number.isNaN(ms) ? String(iso) : shortDayFmt.format(new Date(ms));
 }
 
 function fmtPtStamp(ms) {
@@ -65,14 +67,13 @@ function classifyRunHealth(data, clock, nowMs = Date.now()) {
   }
 
   if (rawState === 'PREPARING' && !clock.length && !(typeof data?.day_index === 'number' && data.day_index > 0)) {
-    return { badge: 'PREPARING', tone: 'muted', label: 'Not started yet' };
+    return { badge: 'STARTS SOON', tone: 'muted', label: 'Starts soon' };
   }
 
-  const isExample = rawState === 'EXAMPLE';
   const msgMs = typeof data?.at === 'number'
     ? data.at * 1000
     : (clock.length ? clock.at(-1).ms : Date.parse(data?.updated_utc));
-  if (!isExample && Number.isFinite(msgMs) && (nowMs - msgMs) >= NO_MESSAGE_STOP_MS) {
+  if (Number.isFinite(msgMs) && (nowMs - msgMs) >= NO_MESSAGE_STOP_MS) {
     return { badge: 'STOPPED', tone: 'stop', label: 'Stopped' };
   }
 
@@ -81,7 +82,7 @@ function classifyRunHealth(data, clock, nowMs = Date.now()) {
     let j = clock.length - 1;
     while (j > 0 && clock[j - 1].answered === last.answered) j--;
     const lastProgressMs = clock[j].ms;
-    const refMs = isExample ? last.ms : Math.max(last.ms, nowMs);
+    const refMs = Math.max(last.ms, nowMs);
     if ((refMs - lastProgressMs) >= STALL_STOP_MS) {
       return { badge: 'STOPPED', tone: 'stop', label: 'Stopped' };
     }
@@ -128,207 +129,87 @@ $('share').onclick = async () => {
   }
 };
 
-document.addEventListener('pointerdown', (e) => {
-  if (!e.target.closest('#killer-chart') && killerPinned !== null) { killerPinned = null; drawKillerChart(); }
-  if (!e.target.closest('#run-chart') && runPinned !== null) { runPinned = null; drawRunChart(); }
-});
-
-// --- Chart 1: Lead over frozen Laplace ---
+// --- Chart 1: Lead over frozen Laplace (shared desk-chart.js) ---
 let killerData = null;
-let killerFocus = null;
-let killerPinned = null;
 
-function drawKillerChart(pointer = null) {
+function drawKillerChart() {
   const canvas = $('killer-chart');
   const tip = $('killer-tip');
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
-  if (!w || !h) return;
-  const ratio = devicePixelRatio || 1;
-  canvas.width = w * ratio;
-  canvas.height = h * ratio;
-  const c = canvas.getContext('2d');
-  c.scale(ratio, ratio);
-  c.clearRect(0, 0, w, h);
-
   const series = Array.isArray(killerData?.series) ? killerData.series : [];
   const mainSeries = series.find((s) => Array.isArray(s.rows) && s.rows.length > 0);
   const pascalSeries = series.find((s) => /pascal/i.test(s.name || '') && Array.isArray(s.rows) && s.rows.length > 0);
 
   if (!mainSeries) {
-    c.strokeStyle = '#566377';
-    c.setLineDash([2, 3]);
-    c.beginPath();
-    c.moveTo(0, h / 2);
-    c.lineTo(w, h / 2);
-    c.stroke();
-    c.setLineDash([]);
-    c.font = '500 14px DeskText, sans-serif';
-    c.fillStyle = '#bdc1c9';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText('Not started yet', w / 2, h / 2);
-    tip.hidden = true;
+    drawDeskChart(canvas, { series: [], tip, emptyText: 'Not started yet' });
     return;
   }
 
   const rows = mainSeries.rows;
-  const n = rows.length;
+  const weekEnd = (iso) => new Date(parseUtcDay(iso) + 6 * 86_400_000).toISOString().slice(0, 10);
+  const firstD = new Date(parseUtcDay(weekEnd(rows[0].week)));
+  const lastD = new Date(parseUtcDay(weekEnd(rows.at(-1).week)));
+  const fromIso = new Date(Date.UTC(firstD.getUTCFullYear(), firstD.getUTCMonth(), 1)).toISOString().slice(0, 10);
+  const toIso = new Date(Date.UTC(lastD.getUTCFullYear(), lastD.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
 
-  let min = 0;
-  let max = 0;
-  for (let i = 0; i < n; i++) {
+  let lo = 0;
+  let hi = 0;
+  for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
-    min = Math.min(min, r.lead, -Math.abs(r.luck || 0));
-    max = Math.max(max, r.lead, Math.abs(r.luck || 0));
+    lo = Math.min(lo, r.lead, -Math.abs(r.luck || 0));
+    hi = Math.max(hi, r.lead, Math.abs(r.luck || 0));
     if (pascalSeries?.rows[i]) {
-      min = Math.min(min, pascalSeries.rows[i].lead);
-      max = Math.max(max, pascalSeries.rows[i].lead);
+      lo = Math.min(lo, pascalSeries.rows[i].lead);
+      hi = Math.max(hi, pascalSeries.rows[i].lead);
     }
   }
-  const span = max - min || 1;
-  const ticks = Array.from({ length: max === min ? 1 : 5 }, (_, i) => max - (span * i) / 4);
-  const labels = ticks.map((v) => v.toLocaleString('en-US', { maximumFractionDigits: span < 8 ? 2 : 0 }));
-  c.font = '500 13px DeskText, sans-serif';
-  const right = w - Math.ceil(Math.max(...labels.map((text) => c.measureText(text).width))) - 12;
-
-  const x = (i) => 3 + (n === 1 ? (right - 3) / 2 : (i / (n - 1)) * (right - 3));
-  const y = (v) => (max === min ? h / 2 : 9 + ((max - v) / span) * (h - 18));
-
-  const grad = c.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, '#324f67');
-  grad.addColorStop(0.5, '#1c3041');
-  grad.addColorStop(0.85, '#004b92');
-  grad.addColorStop(1, '#102e59');
-  const luckArea = new Path2D();
-  rows.forEach((r, i) => {
-    const px = x(i), py = y(Math.abs(r.luck || 0));
-    if (!i) luckArea.moveTo(px, py); else luckArea.lineTo(px, py);
-  });
-  for (let i = n - 1; i >= 0; i--) {
-    luckArea.lineTo(x(i), y(-Math.abs(rows[i].luck || 0)));
-  }
-  luckArea.closePath();
-  c.fillStyle = grad;
-  c.fill(luckArea);
-
-  const lastLuck = Math.abs(rows[n - 1].luck || 0);
-  if (lastLuck > 0) {
-    c.font = '500 12px DeskText, sans-serif';
-    c.fillStyle = '#c8d6e5';
-    c.textAlign = 'right';
-    c.textBaseline = 'middle';
-    c.fillText('could be luck', right - 8, y(-lastLuck * 0.52));
-  }
-
-  c.strokeStyle = '#566377';
-  c.setLineDash([2, 3]);
-  c.lineWidth = 1;
-  c.font = '500 13px DeskText, sans-serif';
-  c.textAlign = 'right';
-  c.textBaseline = 'middle';
-  c.fillStyle = '#e0e4ea';
-  ticks.forEach((v, i) => {
-    const level = y(v);
-    c.beginPath();
-    c.moveTo(0, level);
-    c.lineTo(right, level);
-    c.stroke();
-    c.fillText(labels[i], w - 2, level);
-  });
-  c.setLineDash([]);
-
-  const yZero = y(0);
-  c.strokeStyle = COLOR_LAPLACE;
-  c.lineWidth = 1.5;
-  c.beginPath();
-  c.moveTo(3, yZero);
-  c.lineTo(right, yZero);
-  c.stroke();
-  c.font = '500 12px DeskText, sans-serif';
-  c.fillStyle = COLOR_LAPLACE;
-  c.textAlign = 'left';
-  c.textBaseline = 'bottom';
-  c.fillText('Laplace 0', 4, yZero - 3);
-
+  const nice = niceTicks(lo, hi, 5);
+  const chartSeries = [
+    { key: 'laplace', name: 'Laplace', color: COLOR_LAPLACE, rows: rows.map((r) => ({ d: weekEnd(r.week), v: 0 })) },
+  ];
   if (pascalSeries) {
-    c.strokeStyle = COLOR_PASCAL;
-    c.lineWidth = 1.5;
-    c.lineJoin = 'round';
-    c.beginPath();
-    pascalSeries.rows.forEach((r, i) => {
-      if (!i) c.moveTo(x(i), y(r.lead));
-      else c.lineTo(x(i), y(r.lead));
+    chartSeries.push({
+      key: 'pascal', name: 'Pascal', color: COLOR_PASCAL,
+      rows: pascalSeries.rows.map((r) => ({ d: weekEnd(r.week), v: r.lead })),
     });
-    c.stroke();
   }
-
-  c.strokeStyle = COLOR_POINCARE;
-  c.lineWidth = 1.5;
-  c.lineJoin = 'round';
-  c.beginPath();
-  rows.forEach((r, i) => {
-    if (!i) c.moveTo(x(i), y(r.lead));
-    else c.lineTo(x(i), y(r.lead));
+  chartSeries.push({
+    key: 'poincare', name: mainSeries.name || 'Poincaré', color: COLOR_POINCARE,
+    rows: rows.map((r) => ({ d: weekEnd(r.week), v: r.lead })),
   });
-  c.stroke();
 
-  if (killerData?.kind === 'practice') {
-    const tag = 'PRACTICE 2025';
-    c.font = '600 12px Plex, monospace';
-    const tw = c.measureText(tag).width;
-    c.fillStyle = 'rgba(0, 0, 0, 0.8)';
-    c.fillRect(6, 6, tw + 12, 20);
-    c.strokeStyle = COLOR_POINCARE;
-    c.lineWidth = 1;
-    c.strokeRect(6.5, 6.5, tw + 11, 19);
-    c.fillStyle = COLOR_POINCARE;
-    c.textAlign = 'left';
-    c.textBaseline = 'middle';
-    c.fillText(tag, 12, 16);
-  }
-
-  let idx = n - 1;
-  if (killerFocus !== null) pointer = x(Math.min(killerFocus, n - 1));
-  else if (pointer == null && killerPinned !== null) pointer = x(Math.min(killerPinned, n - 1));
-  tip.hidden = pointer == null;
-  if (pointer != null) {
-    let best = 0;
-    let bestDist = Infinity;
-    for (let i = 0; i < n; i++) {
-      const dist = Math.abs(x(i) - pointer);
-      if (dist < bestDist) { bestDist = dist; best = i; }
-    }
-    idx = best;
-    const r = rows[idx];
-    const px = x(idx), py = y(r.lead);
-    c.strokeStyle = '#ef9b21';
-    c.lineWidth = 1;
-    c.beginPath();
-    c.moveTo(px, 0); c.lineTo(px, h);
-    c.moveTo(0, py); c.lineTo(right, py);
-    c.stroke();
-    const compact = w < 440;
-    const desc = compact
-      ? `${fmtIsoDay(r.week, true)} · ${signedPts(r.lead)} pts · luck ±${intFmt.format(Math.round(r.luck))}`
-      : `${fmtIsoDay(r.week)} · ${intFmt.format(r.questions)} Qs · ${mainSeries.name} ${signedPts(r.lead)} pts · luck ±${intFmt.format(Math.round(r.luck))}`;
-    tip.textContent = desc;
-    const maxLeft = Math.max(0, right - tip.offsetWidth);
-    tip.style.left = Math.max(0, Math.min(maxLeft, px - 90)) + 'px';
-  }
-  const active = rows[idx];
-  const activeDesc = `${fmtIsoDay(active.week)} · ${mainSeries.name} ${signedPts(active.lead)} pts · luck ±${intFmt.format(Math.round(active.luck))}`;
-  canvas.setAttribute('aria-valuemax', String(n - 1));
-  canvas.setAttribute('aria-valuenow', String(idx));
-  canvas.setAttribute('aria-valuetext', activeDesc);
-  c.fillStyle = '#ef9b21';
-  c.fillRect(x(idx) - 3, y(active.lead) - 3, 6, 6);
+  const lastRow = rows.at(-1);
+  const zoneLabelDay = weekEnd(rows[Math.max(0, rows.length - 2)].week);
+  drawDeskChart(canvas, {
+    tip,
+    from: fromIso,
+    to: toIso,
+    min: nice.min,
+    max: nice.max,
+    ticks: nice.ticks,
+    fmt: (v) => intFmt.format(Math.round(v)),
+    fmtTag: (v) => (v === 0 ? '0' : signedPts(v)),
+    fmtLegend: (v) => (v === 0 ? '0' : signedPts(v)),
+    fmtLuck: (half) => '±' + intFmt.format(Math.round(half)),
+    zone: rows.map((r) => ({ d: weekEnd(r.week), hi: Math.abs(r.luck || 0), lo: -Math.abs(r.luck || 0) })),
+    zoneText: Math.abs(lastRow.luck || 0) > 0
+      ? { d: zoneLabelDay, v: -Math.abs(lastRow.luck) * 0.52, align: 'right', text: 'could be luck' }
+      : null,
+    series: chartSeries,
+    inspectSeries: chartSeries.at(-1),
+    legend: [...chartSeries].reverse().map((s) => ({ name: s.name, color: s.color, series: s })),
+    describe: (active, idx, stampText) => {
+      const r = rows[idx];
+      return `${stampText} · ${mainSeries.name} ${signedPts(r.lead)} pts · luck ±${intFmt.format(Math.round(r.luck || 0))}`;
+    },
+  });
 }
 
 function renderKiller(data) {
   killerData = data;
   const mainSeries = Array.isArray(data?.series) ? data.series.find((s) => s.rows?.length) : null;
   const ctrlRows = Array.isArray(data?.control?.rows) ? data.control.rows : [];
+  const badge = $('lead-badge');
+  if (badge) badge.hidden = data?.kind !== 'practice';
 
   if (mainSeries) {
     const first = mainSeries.rows[0];
@@ -346,7 +227,7 @@ function renderKiller(data) {
       );
       const move = $('movement');
       move.textContent = '';
-      move.append(Object.assign(document.createElement('span'), { className: last.lead > 0 ? 'up' : '', textContent: m[2] }));
+      move.append(Object.assign(document.createElement('span'), { textContent: m[2] }));
     } else {
       valEl.textContent = `${signedPts(last.lead)} pts`;
       write('movement', headline);
@@ -355,101 +236,104 @@ function renderKiller(data) {
     write('killer-from', fmtIsoDay(first.week));
     write('killer-to', fmtIsoDay(last.week));
     $('killer-chart').setAttribute('aria-label', `${mainSeries.name} lead over frozen Laplace from ${fmtIsoDay(first.week)} to ${fmtIsoDay(last.week)}, ${headline}`);
-
-    const notes = Array.isArray(data?.notes) ? [...data.notes] : [];
-    const summary = $('killer-notes-summary');
-    const list = $('killer-notes-list');
-    list.replaceChildren();
-    summary.textContent = '';
-    summary.append(
-      document.createTextNode('Method picked on the same 2025 questions, so this flatters it. '),
-      Object.assign(document.createElement('b'), { textContent: '▸ Details' })
-    );
-    const items = [
-      ...notes.map((line) => (/shuffled/i.test(line) && lastCtrl ? `${line.replace(/\.$/, '')} (${signedPts(lastCtrl.lead)} pts).` : line)),
-      `Luck zone (±2 spreads) ends at ±${intFmt.format(Math.round(last.luck))} pts.`,
-      'The practice curve uses quick yes-or-no answers without news, not the full reasoning.',
-      'All three start from the same Mistral model, read only news from before each question, and seal every answer before reality grades it. On the real replay, all three are also compared plainly with prediction markets.',
-      'Poincaré’s learning method is still being tested.'
-    ];
-    for (const line of items) {
-      const li = document.createElement('li');
-      li.textContent = line;
-      list.append(li);
-    }
-    $('killer-notes').hidden = false;
   } else {
     write('value', '—');
     write('movement', 'Not started yet');
     write('killer-from', '');
     write('killer-to', '');
-    $('killer-notes').hidden = true;
   }
 
   drawKillerChart();
 }
 
-const kc = $('killer-chart');
-kc.onkeydown = (e) => {
-  const n = killerData?.series?.[0]?.rows?.length || 0;
-  if (!n) return;
-  const i = killerFocus ?? n - 1;
-  const target = { ArrowLeft: i - 1, ArrowRight: i + 1, ArrowDown: i - 1, ArrowUp: i + 1, Home: 0, End: n - 1 }[e.key];
-  if (target === undefined) return;
-  e.preventDefault();
-  killerPinned = null;
-  killerFocus = Math.max(0, Math.min(target, n - 1));
-  drawKillerChart();
-};
-kc.onblur = () => { killerFocus = null; drawKillerChart(); };
-kc.onpointerdown = (e) => {
-  killerFocus = null;
-  drawKillerChart(e.offsetX);
-  if (e.pointerType !== 'mouse') killerPinned = Number(kc.getAttribute('aria-valuenow'));
-};
-kc.onpointermove = (e) => { if (e.pointerType === 'mouse' || e.buttons) { killerFocus = null; drawKillerChart(e.offsetX); } };
-kc.onpointerleave = (e) => { if (e.pointerType === 'mouse') drawKillerChart(); };
-
-// --- Chart 2: Live Spark Run Progress (allowlisted /api/geniuses feed; zero scores) ---
+// --- Chart 2: Live Spark Run Progress (State 1: clock progress; State 2: error on new questions) ---
 let statusData = null;
 let feedOffline = false;
 let clockSeries = [];
-let runFocus = null;
-let runPinned = null;
 
-function drawRunChart(pointer = null) {
+function extractErrorCurve(data) {
+  // Prefer exact live_loss.py schema (cumulative Brier errors normalized to Laplace = 100%).
+  const llSeries = Array.isArray(data?.live_loss?.series) ? data.live_loss.series : null;
+  if (llSeries && llSeries.length) {
+    const out = [];
+    for (const r of llSeries) {
+      if (typeof r?.laplace !== 'number' || r.laplace <= 0) continue;
+      out.push({
+        day: r.day,
+        questions: r.n_questions,
+        laplace: 100,
+        pascal: typeof r.pascal === 'number' ? (100 * r.pascal) / r.laplace : null,
+        poincare: typeof r.poincare === 'number' ? (100 * r.poincare) / r.laplace : null,
+        luck: typeof r.luck_zone === 'number' ? (100 * r.luck_zone) / r.laplace : null,
+      });
+    }
+    if (out.length) return { rows: out, statusText: data.live_loss.status || 'live, not final' };
+  }
+  if (Array.isArray(data?.error_curve) && data.error_curve.length) {
+    return { rows: data.error_curve, statusText: 'live, not final' };
+  }
+  return null;
+}
+
+function drawRunChart() {
   const canvas = $('run-chart');
   const tip = $('run-tip');
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
-  if (!w || !h) return;
-  const ratio = devicePixelRatio || 1;
-  canvas.width = w * ratio;
-  canvas.height = h * ratio;
-  const c = canvas.getContext('2d');
-  c.scale(ratio, ratio);
-  c.clearRect(0, 0, w, h);
 
+  // State 2: error on new questions (Laplace = 100%, Poincare orange, Pascal magenta, luck zone)
+  const errPack = extractErrorCurve(statusData);
+  const errCurve = errPack?.rows || null;
+  if (errCurve) {
+    const fromIso = statusData.curve_from || '2026-04-01';
+    const toIso = statusData.curve_to || '2026-11-30';
+    let lo = 90;
+    let hi = 110;
+    for (const r of errCurve) {
+      if (typeof r.poincare === 'number') { lo = Math.min(lo, r.poincare); hi = Math.max(hi, r.poincare); }
+      if (typeof r.pascal === 'number') { lo = Math.min(lo, r.pascal); hi = Math.max(hi, r.pascal); }
+      if (typeof r.luck === 'number') { lo = Math.min(lo, 100 - r.luck); hi = Math.max(hi, 100 + r.luck); }
+    }
+    const nice = niceTicks(Math.floor(lo / 5) * 5, Math.ceil(hi / 5) * 5, 5);
+    const laplaceRows = errCurve.map((r) => ({ d: r.day, v: r.laplace ?? 100 }));
+    const pascalRows = errCurve.filter((r) => typeof r.pascal === 'number').map((r) => ({ d: r.day, v: r.pascal }));
+    const poincareRows = errCurve.filter((r) => typeof r.poincare === 'number').map((r) => ({ d: r.day, v: r.poincare }));
+    const zoneRows = errCurve.filter((r) => typeof r.luck === 'number').map((r) => ({ d: r.day, hi: 100 + r.luck, lo: 100 - r.luck }));
+
+    const series = [{ key: 'laplace', name: 'Laplace', color: COLOR_LAPLACE, rows: laplaceRows }];
+    if (pascalRows.length) series.push({ key: 'pascal', name: 'Pascal', color: COLOR_PASCAL, rows: pascalRows });
+    if (poincareRows.length) series.push({ key: 'poincare', name: 'Poincaré', color: COLOR_POINCARE, rows: poincareRows });
+
+    const pctFmt = (v) => (Number.isInteger(v) ? v : v.toFixed(1)) + '%';
+    const zLbl = zoneRows.length ? zoneRows[Math.min(zoneRows.length - 1, Math.floor(zoneRows.length * 0.25))] : null;
+    drawDeskChart(canvas, {
+      tip,
+      from: fromIso,
+      to: toIso,
+      min: nice.min,
+      max: nice.max,
+      ticks: nice.ticks,
+      fmt: pctFmt,
+      fmtTag: (v) => (Number.isInteger(v) ? v : v.toFixed(1)) + '%',
+      fmtLegend: (v) => v.toFixed(1) + '%',
+      fmtLuck: (half) => '±' + half.toFixed(1) + '%',
+      legendRight: true,
+      zone: zoneRows,
+      zoneText: zLbl ? { d: zLbl.d, v: 100 + Math.min(4.5, ((zLbl.hi - zLbl.lo) / 2) * 0.55), text: 'could be luck' } : null,
+      series,
+      inspectSeries: poincareRows.length ? series.at(-1) : (pascalRows.length ? series.at(-1) : series[0]),
+      legend: [...series].reverse().map((s) => ({ name: s.name, color: s.color, series: s })),
+    });
+    return;
+  }
+
+  // State 1: clock-time progress (share of questions answered vs straight dashed plan)
   const pts = clockSeries;
   if (!pts.length) {
-    c.strokeStyle = '#566377';
-    c.setLineDash([2, 3]);
-    for (let i = 1; i <= 3; i++) {
-      const ly = (h * i) / 4;
-      c.beginPath(); c.moveTo(0, ly); c.lineTo(w, ly); c.stroke();
-    }
-    c.setLineDash([]);
-    c.font = '500 15px DeskText, sans-serif';
-    c.fillStyle = '#bdc1c9';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
     const msg = feedOffline
       ? 'Live feed unavailable'
       : ((typeof statusData?.starts_text === 'string' && statusData.starts_text)
         ? statusData.starts_text
-        : 'Not started yet');
-    c.fillText(msg, w / 2, h / 2);
-    tip.hidden = true;
+        : 'Starts soon');
+    drawDeskChart(canvas, { series: [], tip, emptyText: msg });
     return;
   }
 
@@ -463,109 +347,64 @@ function drawRunChart(pointer = null) {
     : (Number.isFinite(expRaw) && expRaw > t0 ? expRaw : t0 + 24 * 3600 * 1000);
   const t1 = Math.max(pe, Number.isFinite(expRaw) ? expRaw : 0, pts.at(-1).ms, t0 + 60_000);
 
-  c.font = '500 13px DeskText, sans-serif';
-  const right = w - Math.ceil(c.measureText('100%').width) - 12;
-  const xMs = (ms) => 3 + Math.max(0, Math.min(1, (ms - t0) / (t1 - t0))) * (right - 3);
-  const yQ = (q) => 9 + (1 - Math.max(0, Math.min(1, q / totalQ))) * (h - 18);
+  const workSeries = {
+    key: 'work',
+    name: 'Work done',
+    color: COLOR_LAPLACE,
+    rows: pts.map((p) => ({ t: p.ms, v: (100 * p.answered) / totalQ, answered: p.answered })),
+  };
+  const planSeries = {
+    key: 'plan',
+    name: 'Plan',
+    color: '#9aa4b2',
+    dash: [4, 4],
+    width: 1,
+    tag: false,
+    track: false,
+    rows: [{ t: t0, v: 0 }, { t: pe, v: 100 }],
+  };
 
-  const line = new Path2D();
-  pts.forEach((r, i) => {
-    const px = xMs(r.ms), py = yQ(r.answered);
-    if (!i) line.moveTo(px, py); else line.lineTo(px, py);
+  drawDeskChart(canvas, {
+    tip,
+    from: t0,
+    to: t1,
+    timeZone: tz,
+    min: 0,
+    max: 100,
+    ticks: [100, 75, 50, 25, 0],
+    fmt: (v) => Math.round(v) + '%',
+    fmtTag: (v) => Math.round(v) + '%',
+    fmtLegend: (v, row) => `${Math.round(v)}% (${intFmt.format(row.answered)})`,
+    areaSeries: workSeries,
+    areaFill: '#031D38',
+    areaToZero: true,
+    endDot: true,
+    series: [planSeries, workSeries],
+    inspectSeries: workSeries,
+    legend: [
+      { name: 'Work done', color: COLOR_LAPLACE, series: workSeries },
+      { name: 'Plan', color: '#9aa4b2', dash: true, series: planSeries },
+    ],
+    describe: (active, idx, stampText) =>
+      `${stampText} · ${Math.round(active.v)}% · ${intFmt.format(active.answered)} / ${intFmt.format(totalQ)}`,
   });
-
-  if (pts.length >= 2) {
-    const grad = c.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, '#324f67');
-    grad.addColorStop(0.5, '#1c3041');
-    grad.addColorStop(0.85, '#004b92');
-    grad.addColorStop(1, '#102e59');
-    const area = new Path2D(line);
-    area.lineTo(xMs(pts.at(-1).ms), yQ(0));
-    area.lineTo(xMs(pts[0].ms), yQ(0));
-    area.closePath();
-    c.fillStyle = grad;
-    c.fill(area);
-  }
-
-  c.strokeStyle = '#566377';
-  c.setLineDash([2, 3]);
-  c.lineWidth = 1;
-  c.textAlign = 'right';
-  c.textBaseline = 'middle';
-  c.fillStyle = '#e0e4ea';
-  [1, 0.75, 0.5, 0.25, 0].forEach((v) => {
-    const level = yQ(v * totalQ);
-    c.beginPath(); c.moveTo(0, level); c.lineTo(right, level); c.stroke();
-    c.fillText(Math.round(v * 100) + '%', w - 2, level);
-  });
-  c.setLineDash([]);
-
-  c.strokeStyle = '#9aa4b2';
-  c.lineWidth = 1;
-  c.setLineDash([4, 4]);
-  c.beginPath();
-  c.moveTo(xMs(t0), yQ(0));
-  c.lineTo(xMs(pe), yQ(totalQ));
-  c.stroke();
-  c.setLineDash([]);
-
-  if (pts.length >= 2) {
-    c.strokeStyle = COLOR_LAPLACE;
-    c.lineWidth = 1.5;
-    c.lineJoin = 'round';
-    c.stroke(line);
-  }
-
-  const n = pts.length;
-  let idx = n - 1;
-  if (runFocus !== null) pointer = xMs(pts[Math.min(runFocus, n - 1)].ms);
-  else if (pointer == null && runPinned !== null) pointer = xMs(pts[Math.min(runPinned, n - 1)].ms);
-  tip.hidden = pointer == null;
-  if (pointer != null) {
-    let best = 0, bestDist = Infinity;
-    for (let i = 0; i < n; i++) {
-      const d = Math.abs(xMs(pts[i].ms) - pointer);
-      if (d < bestDist) { bestDist = d; best = i; }
-    }
-    idx = best;
-    const r = pts[idx];
-    const px = xMs(r.ms), py = yQ(r.answered);
-    c.strokeStyle = '#ef9b21';
-    c.lineWidth = 1;
-    c.beginPath();
-    c.moveTo(px, 0); c.lineTo(px, h);
-    c.moveTo(0, py); c.lineTo(right, py);
-    c.stroke();
-    const pct = Math.round((100 * r.answered) / totalQ);
-    tip.textContent = `${fmtPtStamp(r.ms)} · ${pct}% · ${intFmt.format(r.answered)} / ${intFmt.format(totalQ)}`;
-    const maxLeft = Math.max(0, right - tip.offsetWidth);
-    tip.style.left = Math.max(0, Math.min(maxLeft, px - 90)) + 'px';
-  }
-  const active = pts[idx];
-  const activePct = Math.round((100 * active.answered) / totalQ);
-  canvas.setAttribute('aria-valuemax', String(n - 1));
-  canvas.setAttribute('aria-valuenow', String(idx));
-  canvas.setAttribute('aria-valuetext', `${fmtPtStamp(active.ms)} · ${activePct}% (${intFmt.format(active.answered)} of ${intFmt.format(totalQ)})`);
-  c.fillStyle = '#ef9b21';
-  c.fillRect(xMs(active.ms) - 3, yQ(active.answered) - 3, 6, 6);
 }
 
 function renderFeedState() {
   if (!statusData) {
     const stEl = $('status');
     stEl.className = '';
-    stEl.textContent = feedOffline ? 'Live feed unavailable' : 'Connecting…';
+    stEl.textContent = feedOffline ? 'Live feed unavailable' : 'Starts soon';
     const badge = $('run-badge');
-    badge.textContent = feedOffline ? 'OFFLINE' : 'CONNECTING';
+    badge.textContent = feedOffline ? 'OFFLINE' : 'STARTS SOON';
     badge.className = 'panel-badge muted-badge';
+    write('run-heading', 'Spark run progress');
     write('day-quote', '—');
     write('sealed-quote', '—');
     write('r-day', '—');
     write('r-done', '—');
     write('r-eta', '—');
     write('r-updated', '—');
-    write('r-sealed-inline', 'Sealed: —');
     write('run-from', '');
     write('run-to', '');
     drawRunChart();
@@ -574,14 +413,104 @@ function renderFeedState() {
   renderStatus(statusData);
 }
 
+// Chart 2 explanation modes (v11 verbatim texts; only one mode is ever mounted in the DOM).
+const EXPLAIN_RUN_PROGRESS = [
+  {
+    title: 'What is running',
+    parts: [
+      'The computer moves through 244 days of 2026 in order. For each day, the models read only news published before it, forecast that day’s questions and seal the answers. Outcomes become available for learning only after they were known in reality. Testing in this order is called ',
+      { dfn: 'walk-forward validation' },
+      '.',
+    ],
+  },
+  {
+    title: 'How to read it',
+    parts: [
+      'The white line is the share of all questions forecast so far, and the dashed line is the planned pace. The slope is the ',
+      { dfn: 'throughput' },
+      ', the amount of work completed per hour. A flat line means the run has stopped.',
+    ],
+  },
+  {
+    title: 'Why no results yet',
+    parts: [
+      'Forecasts stay sealed until Poincaré’s learning method is final, so that nobody can adjust it after seeing how it performs. Researchers call this a ',
+      { dfn: 'blind analysis' },
+      ', similar to a blinded medical trial.',
+    ],
+  },
+];
+
+const EXPLAIN_RUN_ERROR = [
+  {
+    title: 'What is measured',
+    parts: [
+      'Every question is forecast first and used for learning only once its outcome is known. The error is therefore always measured on questions the model has not learned from, comparable to the ',
+      { dfn: 'validation loss' },
+      ' researchers watch during training. It shows whether a model is really learning or only memorizing.',
+    ],
+  },
+  {
+    title: 'How to read it',
+    parts: [
+      'Laplace never learns, so his error is set to 100% as the ',
+      { dfn: 'baseline' },
+      '. A line at 95% means 5% less error than without learning.',
+    ],
+  },
+  {
+    title: 'Why the blue zone narrows',
+    parts: [
+      'With few questions, chance has a large effect on the average. As more are answered, averages become stable, which is known as the ',
+      { dfn: 'law of large numbers' },
+      '. A line that falls below the zone and stays there is evidence of real learning.',
+    ],
+  },
+];
+
+let mountedRunExplainMode = 'progress';
+
+function syncRunExplain(hasErrorCurve) {
+  const mode = hasErrorCurve ? 'error' : 'progress';
+  if (mode === mountedRunExplainMode) return;
+  const list = $('explain-run-list');
+  if (!list) return;
+  const items = hasErrorCurve ? EXPLAIN_RUN_ERROR : EXPLAIN_RUN_PROGRESS;
+  list.replaceChildren(...items.map((item) => {
+    const li = document.createElement('li');
+    const h3 = document.createElement('h3');
+    h3.textContent = item.title;
+    const p = document.createElement('p');
+    for (const part of item.parts) {
+      if (typeof part === 'string') {
+        p.append(document.createTextNode(part));
+      } else if (part.dfn) {
+        const dfn = document.createElement('dfn');
+        dfn.textContent = part.dfn;
+        p.append(dfn);
+      }
+    }
+    li.append(h3, p);
+    return li;
+  }));
+  mountedRunExplainMode = mode;
+}
+
 function renderStatus(data) {
   statusData = data;
   clockSeries = parseClockSeries(data);
+  const errPack = extractErrorCurve(data);
+  const hasErrorCurve = !!errPack;
+
+  write('run-heading', hasErrorCurve ? 'Error on new questions, lower is better' : 'Spark run progress');
+  write('run-note', hasErrorCurve ? 'Live, not final.' : 'Work done against plan.');
+  syncRunExplain(hasErrorCurve);
 
   const health = feedOffline
     ? { badge: 'OFFLINE', tone: 'muted', label: 'Live feed unavailable' }
     : classifyRunHealth(data, clockSeries);
-  const updMs = data?.updated_utc ? Date.parse(data.updated_utc) : NaN;
+  const preRun = health.badge === 'STARTS SOON';
+  const updMs = !preRun && data?.updated_utc ? Date.parse(data.updated_utc) : NaN;
   const ageText = Number.isNaN(updMs) ? '' : ageFromMs(updMs);
 
   const stEl = $('status');
@@ -589,46 +518,61 @@ function renderStatus(data) {
   stEl.textContent = health.label + (ageText ? ' · ' + ageText : '');
 
   const badge = $('run-badge');
-  badge.textContent = health.badge;
-  badge.className = 'panel-badge ' + (
-    health.tone === 'live' ? 'live-badge' :
-    health.tone === 'warn' ? 'warn-badge' :
-    health.tone === 'stop' ? 'stop-badge' : 'muted-badge'
-  );
+  if (hasErrorCurve && health.badge === 'RUNNING') {
+    badge.textContent = (errPack.statusText || 'live, not final').toUpperCase();
+    badge.className = 'panel-badge muted-badge';
+  } else {
+    badge.textContent = health.badge;
+    badge.className = 'panel-badge ' + (
+      health.tone === 'live' ? 'live-badge' :
+      health.tone === 'warn' ? 'warn-badge' :
+      health.tone === 'stop' ? 'stop-badge' : 'muted-badge'
+    );
+  }
 
-  const dayIdx = typeof data?.day_index === 'number' ? data.day_index : (typeof data?.completed_days === 'number' ? data.completed_days : null);
+  const dayIdx = !preRun && typeof data?.day_index === 'number'
+    ? data.day_index
+    : (!preRun && typeof data?.completed_days === 'number' ? data.completed_days : null);
   const totalDays = typeof data?.total_days === 'number' ? data.total_days : null;
-  const dayStr = dayIdx !== null && totalDays !== null ? `${intFmt.format(dayIdx)} / ${intFmt.format(totalDays)}` : '—';
+  const dayStr = !preRun && dayIdx !== null && totalDays !== null ? `${intFmt.format(dayIdx)} / ${intFmt.format(totalDays)}` : '—';
   write('day-quote', dayStr);
   write('r-day', dayStr);
 
   const per = data?.forecasts_sealed_per_genius;
   let answered = null;
-  if (clockSeries.length) {
-    answered = clockSeries.at(-1).answered;
-  } else if (per && typeof per.laplace === 'number') {
-    answered = per.laplace > 0 ? per.laplace : (typeof per.poincare === 'number' && per.poincare > 0 ? Math.round(per.poincare / 3) : 0);
+  if (!preRun) {
+    if (clockSeries.length) {
+      answered = clockSeries.at(-1).answered;
+    } else if (per && typeof per.laplace === 'number') {
+      answered = per.laplace > 0 ? per.laplace : (typeof per.poincare === 'number' && per.poincare > 0 ? Math.round(per.poincare / 3) : 0);
+    }
   }
   const sealed = answered !== null ? intFmt.format(answered) : '—';
   write('sealed-quote', sealed);
-  write('r-sealed-inline', `Sealed: ${sealed}`);
 
   const totalQ = typeof data?.total_questions === 'number' && data.total_questions > 0 ? data.total_questions : DEFAULT_TOTAL_QUESTIONS;
-  const doneStr = (answered !== null && (clockSeries.length || answered > 0))
-    ? `${Math.min(100, Math.round((100 * answered) / totalQ))}%`
-    : '—';
+  const doneStr = preRun
+    ? '—'
+    : (typeof data?.done_text === 'string' && data.done_text
+      ? data.done_text
+      : (answered !== null && (clockSeries.length || answered > 0)
+        ? `${Math.min(100, Math.round((100 * answered) / totalQ))}%`
+        : '—'));
   write('r-done', doneStr);
 
   let etaStr = '—';
-  if (typeof data?.expected_end_utc === 'string') {
+  if (!preRun && typeof data?.expected_end_utc === 'string') {
     etaStr = fmtPtStamp(Date.parse(data.expected_end_utc));
-  } else if (typeof data?.eta_sec === 'number' && data.eta_sec > 0 && !Number.isNaN(updMs)) {
+  } else if (!preRun && typeof data?.eta_sec === 'number' && data.eta_sec > 0 && !Number.isNaN(updMs)) {
     etaStr = fmtPtStamp(updMs + data.eta_sec * 1000);
   }
   write('r-eta', etaStr);
   write('r-updated', Number.isNaN(updMs) ? '—' : ageFromMs(updMs));
 
-  if (clockSeries.length) {
+  if (hasErrorCurve) {
+    write('run-from', fmtIsoDay(data.curve_from || '2026-04-01'));
+    write('run-to', fmtIsoDay(data.curve_to || '2026-11-30'));
+  } else if (clockSeries.length) {
     const startRaw = Date.parse(data?.started_utc);
     const t0 = Number.isFinite(startRaw) ? startRaw : clockSeries[0].ms;
     const planRaw = Date.parse(data?.planned_end_utc);
@@ -646,33 +590,24 @@ function renderStatus(data) {
   drawRunChart();
 }
 
-const rc = $('run-chart');
-rc.onkeydown = (e) => {
-  const n = clockSeries.length;
-  if (!n) return;
-  const i = runFocus ?? n - 1;
-  const target = { ArrowLeft: i - 1, ArrowRight: i + 1, ArrowDown: i - 1, ArrowUp: i + 1, Home: 0, End: n - 1 }[e.key];
-  if (target === undefined) return;
-  e.preventDefault();
-  runPinned = null;
-  runFocus = Math.max(0, Math.min(target, n - 1));
-  drawRunChart();
-};
-rc.onblur = () => { runFocus = null; drawRunChart(); };
-rc.onpointerdown = (e) => {
-  runFocus = null;
-  drawRunChart(e.offsetX);
-  if (e.pointerType !== 'mouse') runPinned = Number(rc.getAttribute('aria-valuenow'));
-};
-rc.onpointermove = (e) => { if (e.pointerType === 'mouse' || e.buttons) { runFocus = null; drawRunChart(e.offsetX); } };
-rc.onpointerleave = (e) => { if (e.pointerType === 'mouse') drawRunChart(); };
+for (const key of document.querySelectorAll('.explain-key')) {
+  const panel = $(key.getAttribute('aria-controls'));
+  if (!panel) continue;
+  key.onclick = () => {
+    const open = panel.hidden;
+    panel.hidden = !open;
+    key.setAttribute('aria-expanded', String(open));
+  };
+}
 
 window.addEventListener('resize', () => { drawKillerChart(); drawRunChart(); });
+window.addEventListener('orientationchange', () => setTimeout(() => { drawKillerChart(); drawRunChart(); }, 120));
 document.fonts.ready.then(() => { drawKillerChart(); drawRunChart(); });
 
 let fetching = false;
 let socket = null;
 let reconnectTimer = null;
+let liveStreamSupported = false;
 
 async function pollFeed() {
   if (document.hidden || fetching) return;
@@ -680,6 +615,7 @@ async function pollFeed() {
   try {
     const r = await fetch('/api/geniuses', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
     if (r.ok) {
+      liveStreamSupported = r.headers.get('X-Live-Stream') === '1';
       feedOffline = false;
       renderStatus(await r.json());
     } else {
@@ -695,7 +631,7 @@ async function pollFeed() {
 }
 
 function connectLive() {
-  if (document.hidden || socket || !('WebSocket' in window)) return;
+  if (!liveStreamSupported || document.hidden || socket || !('WebSocket' in window)) return;
   try {
     const wsUrl = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/geniuses/live';
     const ws = new WebSocket(wsUrl);

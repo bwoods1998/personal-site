@@ -68,12 +68,13 @@ export default {
       const feed = env.FEED.get(env.FEED.idFromName('geniuses-v1'));
       if (request.method === 'GET') {
         const latest = await feed.latest();
-        const snapshot = publicGeniusesStatus(latest) ? latest : null;
+        const snapshot = publicGeniusesStatus(latest) ? latest : { state: 'PREPARING' };
         return Response.json(snapshot, {
-          status: snapshot ? 200 : 503,
+          status: 200,
           headers: {
-            'Cache-Control': snapshot ? 'public, max-age=5, s-maxage=10' : 'no-store',
+            'Cache-Control': 'public, max-age=5, s-maxage=10',
             'X-Content-Type-Options': 'nosniff',
+            'X-Live-Stream': '1',
           },
         });
       }

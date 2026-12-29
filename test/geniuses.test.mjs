@@ -82,6 +82,7 @@ const sampleStatus = (overrides = {}) => ({
 
 test('home links to AI Geniuses and the page uses static 1200x630 preview art', async () => {
   const home = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(home, /class="shortcut violet"[^>]*href="\/geniuses\/"[^>]*>Genius<\/a>/);
   assert.match(home, /href="\/geniuses\/" data-command="GEN"/);
   assert.match(home, /<strong>AI Geniuses<\/strong>/);
 
@@ -89,7 +90,9 @@ test('home links to AI Geniuses and the page uses static 1200x630 preview art', 
   assert.doesNotMatch(html.match(/<header[\s\S]*?<\/header>/)[0], /woods/i);
   assert.doesNotMatch(html, /terminal/i);
   assert.match(html, /Does experience make an AI wiser\?/);
-  assert.match(html, /Poincaré’s learning method is still being tested\./);
+  assert.match(html, /Practice result, expect less in the real test\./);
+  assert.match(html, /id="explain-lead"/);
+  assert.match(html, /id="explain-run"/);
   assert.ok(html.includes('property="og:image" content="https://blakewoods.us/geniuses/preview.png?v=1"'));
 
   const image = await readFile(new URL('../geniuses/preview.png', import.meta.url));
@@ -102,7 +105,7 @@ test('local server serves /geniuses/ assets and refuses private paths', async ()
   const origin = 'http://127.0.0.1:' + server.address().port;
   try {
     assert.equal((await fetch(origin + '/geniuses', { redirect: 'manual' })).status, 308);
-    for (const path of ['/geniuses/', '/geniuses/geniuses.css', '/geniuses/geniuses.js', '/geniuses/killer.json', '/geniuses/preview.png']) {
+    for (const path of ['/geniuses/', '/geniuses/geniuses.css', '/geniuses/geniuses.js', '/geniuses/killer.json', '/geniuses/preview.png', '/desk-chart.js', '/sitemap.xml']) {
       assert.equal((await fetch(origin + path)).status, 200, path);
     }
     assert.equal((await fetch(origin + '/geniuses/status.json')).status, 404);
@@ -112,9 +115,12 @@ test('local server serves /geniuses/ assets and refuses private paths', async ()
   }
 });
 
-test('geniuses feed fails closed when empty or unconfigured, and verifies signatures + monotonicity', async () => {
+test('geniuses feed serves clean pre-run STARTS SOON state before first publish, fails closed on writes, and verifies signatures + monotonicity', async () => {
   const unconfigured = storage();
-  assert.equal((await worker.fetch(req('/api/geniuses'), unconfigured.env)).status, 503);
+  const preRun = await worker.fetch(req('/api/geniuses'), unconfigured.env);
+  assert.equal(preRun.status, 200);
+  assert.equal(preRun.headers.get('X-Live-Stream'), '1');
+  assert.deepEqual(await preRun.json(), { state: 'PREPARING' });
   assert.equal((await worker.fetch(signedPost(sampleStatus()), unconfigured.env)).status, 503);
   assert.equal((await worker.fetch(req('/api/geniuses', { method: 'DELETE' }), unconfigured.env)).status, 405);
 
@@ -149,6 +155,45 @@ test('geniuses feed allowlist accepts clock fields (<=300) and rejects scores, o
   }));
   assert.equal(publicGeniusesStatus(sampleStatus({ clock: mkClock(300) })), true);
   assert.equal(publicGeniusesStatus(sampleStatus({ clock: mkClock(301) })), false);
+  assert.equal(publicGeniusesStatus(sampleStatus({
+    curve_from: '2026-04-01',
+    curve_to: '2026-11-30',
+    done_text: '69%',
+    error_curve: [
+      { day: '2026-04-12', questions: 599, laplace: 100, pascal: 99.1, poincare: 97.4, luck: 6.2 },
+      { day: '2026-04-26', questions: 1719, laplace: 100, pascal: 98.4, poincare: 95.8, luck: 4.8 },
+    ],
+  })), true);
+  assert.equal(publicGeniusesStatus(sampleStatus({
+    error_curve: [{ day: '2026-04-12', poincare: 97.4, luck: 6.2, diary: 'no' }],
+  })), false);
+  assert.equal(publicGeniusesStatus(sampleStatus({
+    live_loss: {
+      status: 'live, not final',
+      as_of_day: '2026-04-12',
+      updated_utc: '2026-12-30T10:00:00Z',
+      series: [
+        { day: '2026-04-01', n_questions: 36, laplace: 0.21, pascal: 0.205, poincare: null, luck_zone: null },
+        { day: '2026-04-12', n_questions: 599, laplace: 0.20, pascal: 0.194, poincare: 0.188, luck_zone: 0.012 },
+      ],
+    },
+  })), true);
+  assert.equal(publicGeniusesStatus(sampleStatus({
+    live_loss: {
+      status: 'live, not final',
+      as_of_day: '',
+      updated_utc: '2026-12-30T10:00:00Z',
+      series: [],
+    },
+  })), true);
+  assert.equal(publicGeniusesStatus(sampleStatus({
+    live_loss: {
+      status: 'live, not final',
+      as_of_day: '2026-04-12',
+      updated_utc: '2026-12-30T10:00:00Z',
+      series: [{ day: '2026-04-12', n_questions: 599, laplace: 0.20, pascal: 0.194, poincare: 0.188, luck_zone: 0.012, topic: 'bad' }],
+    },
+  })), false);
 
   const forbiddenPatches = [
     { brier: 0.18 },
@@ -226,6 +271,9 @@ test('run health badge classifies RUNNING, SLOW, STOPPED and tolerates a long ni
   // >15% behind plan over last hour (340 q/hr vs 445.9 planned = 24% behind) -> SLOW
   const slowClock = Array.from({ length: 70 }, (_, m) => ({ at: iso(m), answered: Math.round(m * 5.6) }));
   assert.equal(classifyRunHealth({ ...base, at: Math.floor((t0 + 69 * 60_000) / 1000), clock: slowClock }, t0 + 69 * 60_000).badge, 'SLOW');
+
+  // Pre-run state before anything has started -> STARTS SOON (no error, no invented numbers)
+  assert.deepEqual(classifyRunHealth({ state: 'PREPARING' }), { badge: 'STARTS SOON', tone: 'muted', label: 'Starts soon' });
 
   // Complete run stays COMPLETE even after 10 minutes of silence
   assert.equal(classifyRunHealth({ ...base, state: 'COMPLETE_SEALED', at: Math.floor((t0 + 69 * 60_000) / 1000), clock: runningClock }, t0 + 200 * 60_000).badge, 'COMPLETE');
