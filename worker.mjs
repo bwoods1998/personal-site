@@ -2,6 +2,7 @@ import guide from './lib/chat-guide.json' with {type:'json'};
 import { fieldsFor } from './lib/chat-reply.mjs';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { accept, publicSnapshot } from './lib/feed.mjs';
+import { acceptGeniuses, publicGeniusesStatus } from './lib/geniuses-feed.mjs';
 import cheers from './lib/cheers.json' with {type:'json'};
 import { DurableObject } from 'cloudflare:workers';
 import { createExchange } from './lib/exchange.mjs';
@@ -58,6 +59,30 @@ export default {
     // The Portfolio Agent pages and API are retired: one project, one address.
     const gone = retired(url.pathname);
     if (gone) return gone;
+    if (url.pathname === '/api/geniuses/live') {
+      if (request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response(null, { status: 426 });
+      if (request.headers.get('Origin') !== url.origin) return new Response(null, { status: 403 });
+      return env.FEED.get(env.FEED.idFromName('geniuses-v1')).fetch(request);
+    }
+    if (url.pathname === '/api/geniuses') {
+      const feed = env.FEED.get(env.FEED.idFromName('geniuses-v1'));
+      if (request.method === 'GET') {
+        const latest = await feed.latest();
+        const snapshot = publicGeniusesStatus(latest) ? latest : null;
+        return Response.json(snapshot, {
+          status: snapshot ? 200 : 503,
+          headers: {
+            'Cache-Control': snapshot ? 'public, max-age=5, s-maxage=10' : 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+          },
+        });
+      }
+      if (request.method !== 'POST') return new Response(null, { status: 405 });
+      if (!env.GENIUSES_PUBLIC_KEY) return new Response(null, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+      const body = await acceptGeniuses(request, env.GENIUSES_PUBLIC_KEY);
+      if (!publicGeniusesStatus(body)) return new Response(null, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+      return new Response(null, { status: await feed.save(body) ? 204 : 409, headers: { 'Cache-Control': 'no-store' } });
+    }
     if (url.pathname === '/api/kalshi/live') {
       if (request.method!=='GET' || request.headers.get('Upgrade')?.toLowerCase()!=='websocket') return new Response(null,{status:426});
       if (request.headers.get('Origin')!==url.origin) return new Response(null,{status:403});
@@ -215,7 +240,7 @@ export class Feed extends DurableObject {
     const [client,server]=Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
     const current=await this.latest();
-    if(publicSnapshot(current))server.send(JSON.stringify(current));
+    if(publicSnapshot(current)||publicGeniusesStatus(current))server.send(JSON.stringify(current));
     return new Response(null,{status:101,webSocket:client});
   }
   webSocketMessage(socket) { socket.close(1008,'Read only'); }

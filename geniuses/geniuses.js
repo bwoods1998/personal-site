@@ -410,24 +410,9 @@ kc.onpointerdown = (e) => {
 kc.onpointermove = (e) => { if (e.pointerType === 'mouse' || e.buttons) { killerFocus = null; drawKillerChart(e.offsetX); } };
 kc.onpointerleave = (e) => { if (e.pointerType === 'mouse') drawKillerChart(); };
 
-// --- Chart 2: Spark Run Progress (Commit 1 static mode: says Not started yet; zero scores) ---
-let statusData = {
-  state: 'PREPARING',
-  day_index: 0,
-  total_days: 244,
-  completed_days: 0,
-  day: '',
-  forecasts_sealed_per_genius: { laplace: 0, pascal: 0, poincare: 0 },
-  forecasts_sealed_over_time: [],
-  nights_per_hour: null,
-  expected_end_utc: null,
-  updated_utc: null,
-  starts_text: 'Not started yet',
-  total_questions: DEFAULT_TOTAL_QUESTIONS,
-  started_utc: null,
-  planned_end_utc: null,
-  clock: []
-};
+// --- Chart 2: Live Spark Run Progress (allowlisted /api/geniuses feed; zero scores) ---
+let statusData = null;
+let feedOffline = false;
 let clockSeries = [];
 let runFocus = null;
 let runPinned = null;
@@ -458,9 +443,11 @@ function drawRunChart(pointer = null) {
     c.fillStyle = '#bdc1c9';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    const msg = (typeof statusData?.starts_text === 'string' && statusData.starts_text)
-      ? statusData.starts_text
-      : 'Not started yet';
+    const msg = feedOffline
+      ? 'Live feed unavailable'
+      : ((typeof statusData?.starts_text === 'string' && statusData.starts_text)
+        ? statusData.starts_text
+        : 'Not started yet');
     c.fillText(msg, w / 2, h / 2);
     tip.hidden = true;
     return;
@@ -564,11 +551,36 @@ function drawRunChart(pointer = null) {
   c.fillRect(xMs(active.ms) - 3, yQ(active.answered) - 3, 6, 6);
 }
 
+function renderFeedState() {
+  if (!statusData) {
+    const stEl = $('status');
+    stEl.className = '';
+    stEl.textContent = feedOffline ? 'Live feed unavailable' : 'Connecting…';
+    const badge = $('run-badge');
+    badge.textContent = feedOffline ? 'OFFLINE' : 'CONNECTING';
+    badge.className = 'panel-badge muted-badge';
+    write('day-quote', '—');
+    write('sealed-quote', '—');
+    write('r-day', '—');
+    write('r-done', '—');
+    write('r-eta', '—');
+    write('r-updated', '—');
+    write('r-sealed-inline', 'Sealed: —');
+    write('run-from', '');
+    write('run-to', '');
+    drawRunChart();
+    return;
+  }
+  renderStatus(statusData);
+}
+
 function renderStatus(data) {
   statusData = data;
   clockSeries = parseClockSeries(data);
 
-  const health = classifyRunHealth(data, clockSeries);
+  const health = feedOffline
+    ? { badge: 'OFFLINE', tone: 'muted', label: 'Live feed unavailable' }
+    : classifyRunHealth(data, clockSeries);
   const updMs = data?.updated_utc ? Date.parse(data.updated_utc) : NaN;
   const ageText = Number.isNaN(updMs) ? '' : ageFromMs(updMs);
 
@@ -658,14 +670,79 @@ rc.onpointerleave = (e) => { if (e.pointerType === 'mouse') drawRunChart(); };
 window.addEventListener('resize', () => { drawKillerChart(); drawRunChart(); });
 document.fonts.ready.then(() => { drawKillerChart(); drawRunChart(); });
 
+let fetching = false;
+let socket = null;
+let reconnectTimer = null;
+
+async function pollFeed() {
+  if (document.hidden || fetching) return;
+  fetching = true;
+  try {
+    const r = await fetch('/api/geniuses', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    if (r.ok) {
+      feedOffline = false;
+      renderStatus(await r.json());
+    } else {
+      feedOffline = true;
+      renderFeedState();
+    }
+  } catch {
+    feedOffline = true;
+    renderFeedState();
+  } finally {
+    fetching = false;
+  }
+}
+
+function connectLive() {
+  if (document.hidden || socket || !('WebSocket' in window)) return;
+  try {
+    const wsUrl = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/geniuses/live';
+    const ws = new WebSocket(wsUrl);
+    socket = ws;
+    ws.onmessage = (e) => {
+      try {
+        const snap = JSON.parse(e.data);
+        if (snap && typeof snap === 'object' && typeof snap.state === 'string') {
+          feedOffline = false;
+          renderStatus(snap);
+        }
+      } catch {
+        // Ignore malformed frame.
+      }
+    };
+    ws.onclose = () => {
+      if (socket === ws) socket = null;
+      if (!document.hidden) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(connectLive, 15000);
+      }
+    };
+    ws.onerror = () => { try { ws.close(); } catch {} };
+  } catch {
+    socket = null;
+  }
+}
+
 async function init() {
-  renderStatus(statusData);
+  renderFeedState();
   try {
     const kr = await fetch('./killer.json', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
     if (kr.ok) renderKiller(await kr.json());
   } catch {
     // Keep empty placeholder if static practice file cannot be fetched.
   }
+  await pollFeed();
+  connectLive();
 }
 
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) { pollFeed(); connectLive(); }
+});
+window.addEventListener('online', () => { pollFeed(); connectLive(); });
+setInterval(() => {
+  if (document.hidden) return;
+  if (statusData) renderStatus(statusData);
+  pollFeed();
+}, 15000);
 init();
