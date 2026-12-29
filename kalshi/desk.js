@@ -1,3 +1,5 @@
+import { drawDeskChart, niceTicks, clearTrack } from '../desk-chart.js';
+
 const $=id=>document.getElementById(id);
 const fmt=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 const money=n=>fmt.format(n);
@@ -23,53 +25,34 @@ function state(){
   $('status').className=live?'live':'';
   write('status',!t?'Feed unavailable · retrying':(offline?'Offline':live?'Live':'Delayed')+' · '+age(t));
 }
-let focusPoint=null;
-function chart(pointer){
+function chart(){
   if(!points.length||document.body.classList.contains('watching'))return;
-  const canvas=$('chart'),w=canvas.clientWidth,h=canvas.clientHeight,ratio=devicePixelRatio||1;
-  canvas.width=w*ratio;canvas.height=h*ratio;
-  const c=canvas.getContext('2d');c.scale(ratio,ratio);
-  const values=points.map(p=>p[1]),min=Math.min(...values),max=Math.max(...values),span=max-min||1;
-  const ticks=Array.from({length:max===min?1:5},(_,i)=>max-span*i/4);
-  const labels=ticks.map(v=>v.toLocaleString('en-US',{maximumFractionDigits:span<8?2:0}));
-  c.font='500 13px DeskText, sans-serif';
-  const right=w-Math.ceil(Math.max(...labels.map(text=>c.measureText(text).width)))-12;
-  const x=p=>3+(p[0]-points[0][0])/(points.at(-1)[0]-points[0][0]||1)*(right-3);
-  const y=p=>max===min?h/2:9+(max-p[1])/span*(h-18);
-  const grad=c.createLinearGradient(0,0,0,h);
-  grad.addColorStop(0,'#324f67');grad.addColorStop(.5,'#1c3041');
-  grad.addColorStop(.85,'#004b92');grad.addColorStop(1,'#102e59');
-  const line=new Path2D();
-  points.forEach((p,i)=>{
-    if(!i)line.moveTo(x(p),y(p));
-    else{line.lineTo(x(p),y(points[i-1]));line.lineTo(x(p),y(p))}
+  const canvas=$('chart');
+  const values=points.map(p=>p[1]);
+  const lo=Math.min(...values),hi=Math.max(...values);
+  const nice=niceTicks(lo,hi,5);
+  const decimals=nice.max-nice.min<8?2:0;
+  const axisFmt=v=>(v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
+  const rows=points.map(p=>({t:p[0]*1000,v:p[1]}));
+  const mainSeries={key:'pnl',name:'Bot P&L',color:'#ffffff',step:true,rows};
+  drawDeskChart(canvas,{
+    tip:$('tip'),
+    from:rows[0].t,
+    to:rows.at(-1).t,
+    timeZone:'America/Los_Angeles',
+    min:nice.min,
+    max:nice.max,
+    ticks:nice.ticks,
+    fmt:axisFmt,
+    fmtTag:v=>money(v),
+    fmtLegend:v=>money(v),
+    areaSeries:mainSeries,
+    areaFill:'#031D38',
+    series:[mainSeries],
+    inspectSeries:mainSeries,
+    legend:[{name:'Bot P&L',color:'#ffffff',series:mainSeries}],
+    describe:active=>stamp(active.t/1000)+' · '+money(active.v),
   });
-  const area=new Path2D(line);
-  area.lineTo(x(points.at(-1)),h);area.lineTo(3,h);area.closePath();
-  c.fillStyle=grad;c.fill(area);
-  c.strokeStyle='#566377';c.setLineDash([2,3]);
-  c.textAlign='right';c.textBaseline='middle';c.fillStyle='#e0e4ea';
-  ticks.forEach((v,i)=>{
-    const level=y([0,v]);
-    c.beginPath();c.moveTo(0,level);c.lineTo(right,level);c.stroke();
-    c.fillText(labels[i],w-2,level);
-  });
-  c.setLineDash([]);c.strokeStyle='white';c.lineWidth=1.5;c.lineJoin='round';c.stroke(line);
-  const description=p=>stamp(p[0])+' · '+money(p[1]);
-  let p=points.at(-1);
-  if(focusPoint!==null)pointer=x(points[Math.min(focusPoint,points.length-1)]);
-  $('tip').hidden=pointer==null;
-  if(pointer!=null){
-    p=points.reduce((a,b)=>Math.abs(x(b)-pointer)<Math.abs(x(a)-pointer)?b:a);
-    c.strokeStyle='#ef9b21';c.lineWidth=1;c.beginPath();
-    c.moveTo(x(p),0);c.lineTo(x(p),h);c.moveTo(0,y(p));c.lineTo(right,y(p));c.stroke();
-    write('tip',description(p));
-    $('tip').style.left=Math.max(0,Math.min(w-$('tip').offsetWidth,x(p)-90))+'px';
-  }
-  canvas.setAttribute('aria-valuemax',points.length-1);
-  canvas.setAttribute('aria-valuenow',points.indexOf(p));
-  canvas.setAttribute('aria-valuetext',description(p));
-  c.fillStyle='#ef9b21';c.fillRect(x(p)-3,y(p)-3,6,6);
 }
 let sortKey='cost',direction=-1;
 const sortButtons=document.querySelectorAll('.holdings [data-sort]');
@@ -401,7 +384,7 @@ function render(){
   write('exposure',money(data.value-data.cash));
   const series=data.marked;
   if(!series?.length){
-    points=[];focusPoint=null;
+    points=[];clearTrack($('chart'));
     for(const id of ['net-quote','day-quote','today','from','to']){write(id,'—');color(id,0)}
     write('movement','Market value unavailable · retrying…');
     $('tip').hidden=true;
@@ -445,18 +428,9 @@ $('older').onclick=()=>{
 };
 $('pause').onclick=()=>{paused=!paused;feed()};
 for(const b of $('mode').children)b.onclick=()=>{stopPlayback();agent='';mode=b.dataset.mode;newsSearch.value='';newsDate.value='';paused=false;older=false;feed()};
-for(const b of $('range').children)b.onclick=()=>{focusPoint=null;range=Number(b.dataset.range);for(const n of $('range').children)n.setAttribute('aria-pressed',b===n);render()};
-$('chart').onkeydown=e=>{
-  if(!points.length)return;
-  const i=focusPoint??points.length-1;
-  const target={ArrowLeft:i-1,ArrowRight:i+1,ArrowDown:i-1,ArrowUp:i+1,Home:0,End:points.length-1}[e.key];
-  if(target===undefined)return;
-  e.preventDefault();focusPoint=Math.max(0,Math.min(target,points.length-1));chart();
-};
-$('chart').onblur=()=>{focusPoint=null;chart()};
-$('chart').onpointerdown=$('chart').onpointermove=e=>{focusPoint=null;chart(e.offsetX)};
-$('chart').onpointerleave=()=>chart();
+for(const b of $('range').children)b.onclick=()=>{clearTrack($('chart'));range=Number(b.dataset.range);for(const n of $('range').children)n.setAttribute('aria-pressed',b===n);render()};
 window.addEventListener('resize',()=>chart());
+window.addEventListener('orientationchange',()=>setTimeout(()=>chart(),120));
 document.fonts.ready.then(()=>chart());
 
 let socket=null,lastFrame=0,fetching=false,reconnectAt=0;

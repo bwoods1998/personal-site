@@ -1,0 +1,338 @@
+{
+ "kind": "practice",
+ "label": "Practice on 2025 questions. The method was chosen on these same questions, so this is flattering.",
+ "unit": "points: squared error saved x 100, added up",
+ "frozen": "Laplace, one word answers without news, corrected with past outcomes",
+ "lesson": "depth24",
+ "series": [
+  {
+   "name": "Poincaré",
+   "rows": [
+    {
+     "week": "2025-06-30",
+     "questions": 95,
+     "lead": -205.5,
+     "luck": 336.3
+    },
+    {
+     "week": "2025-07-07",
+     "questions": 217,
+     "lead": -35.3,
+     "luck": 458.2
+    },
+    {
+     "week": "2025-07-14",
+     "questions": 357,
+     "lead": -194.8,
+     "luck": 615.0
+    },
+    {
+     "week": "2025-07-21",
+     "questions": 551,
+     "lead": -7.8,
+     "luck": 794.1
+    },
+    {
+     "week": "2025-07-28",
+     "questions": 667,
+     "lead": -54.6,
+     "luck": 903.7
+    },
+    {
+     "week": "2025-08-04",
+     "questions": 813,
+     "lead": 112.8,
+     "luck": 1051.8
+    },
+    {
+     "week": "2025-08-11",
+     "questions": 952,
+     "lead": -199.9,
+     "luck": 1182.2
+    },
+    {
+     "week": "2025-08-18",
+     "questions": 1086,
+     "lead": 95.8,
+     "luck": 1291.0
+    },
+    {
+     "week": "2025-08-25",
+     "questions": 1279,
+     "lead": 639.7,
+     "luck": 1384.4
+    },
+    {
+     "week": "2025-09-01",
+     "questions": 1397,
+     "lead": 815.9,
+     "luck": 1534.3
+    },
+    {
+     "week": "2025-09-08",
+     "questions": 1541,
+     "lead": 860.5,
+     "luck": 1597.4
+    },
+    {
+     "week": "2025-09-15",
+     "questions": 1658,
+     "lead": 1005.8,
+     "luck": 1724.1
+    },
+    {
+     "week": "2025-09-22",
+     "questions": 1814,
+     "lead": 1239.5,
+     "luck": 1824.3
+    },
+    {
+     "week": "2025-09-29",
+     "questions": 1929,
+     "lead": 1241.3,
+     "luck": 1874.1
+    },
+    {
+     "week": "2025-10-06",
+     "questions": 2056,
+     "lead": 1475.8,
+     "luck": 1950.8
+    },
+    {
+     "week": "2025-10-13",
+     "questions": 2170,
+     "lead": 1526.0,
+     "luck": 2070.4
+    },
+    {
+     "week": "2025-10-20",
+     "questions": 2310,
+     "lead": 1638.0,
+     "luck": 2175.3
+    },
+    {
+     "week": "2025-10-27",
+     "questions": 2488,
+     "lead": 2745.7,
+     "luck": 2283.8
+    },
+    {
+     "week": "2025-11-03",
+     "questions": 2576,
+     "lead": 3180.3,
+     "luck": 2330.6
+    },
+    {
+     "week": "2025-11-10",
+     "questions": 2703,
+     "lead": 3942.6,
+     "luck": 2400.0
+    },
+    {
+     "week": "2025-11-17",
+     "questions": 2798,
+     "lead": 4399.4,
+     "luck": 2417.3
+    },
+    {
+     "week": "2025-11-24",
+     "questions": 2900,
+     "lead": 4516.6,
+     "luck": 2461.3
+    },
+    {
+     "week": "2025-12-01",
+     "questions": 2960,
+     "lead": 4713.3,
+     "luck": 2519.9
+    },
+    {
+     "week": "2025-12-08",
+     "questions": 3038,
+     "lead": 4986.7,
+     "luck": 2560.2
+    },
+    {
+     "week": "2025-12-15",
+     "questions": 3082,
+     "lead": 5080.7,
+     "luck": 2575.3
+    },
+    {
+     "week": "2025-12-22",
+     "questions": 3112,
+     "lead": 5190.6,
+     "luck": 2583.0
+    }
+   ]
+  }
+ ],
+ "control": {
+  "name": "Lessons with shuffled outcomes",
+  "rows": [
+   {
+    "week": "2025-06-30",
+    "questions": 95,
+    "lead": 7.7,
+    "luck": 28.9
+   },
+   {
+    "week": "2025-07-07",
+    "questions": 217,
+    "lead": 26.3,
+    "luck": 44.9
+   },
+   {
+    "week": "2025-07-14",
+    "questions": 357,
+    "lead": 45.6,
+    "luck": 55.4
+   },
+   {
+    "week": "2025-07-21",
+    "questions": 551,
+    "lead": 69.9,
+    "luck": 57.4
+   },
+   {
+    "week": "2025-07-28",
+    "questions": 667,
+    "lead": 75.7,
+    "luck": 65.4
+   },
+   {
+    "week": "2025-08-04",
+    "questions": 813,
+    "lead": 75.9,
+    "luck": 73.0
+   },
+   {
+    "week": "2025-08-11",
+    "questions": 952,
+    "lead": 60.5,
+    "luck": 77.7
+   },
+   {
+    "week": "2025-08-18",
+    "questions": 1086,
+    "lead": 83.1,
+    "luck": 80.7
+   },
+   {
+    "week": "2025-08-25",
+    "questions": 1279,
+    "lead": 51.7,
+    "luck": 91.3
+   },
+   {
+    "week": "2025-09-01",
+    "questions": 1397,
+    "lead": 47.1,
+    "luck": 94.8
+   },
+   {
+    "week": "2025-09-08",
+    "questions": 1541,
+    "lead": 44.3,
+    "luck": 95.9
+   },
+   {
+    "week": "2025-09-15",
+    "questions": 1658,
+    "lead": 35.7,
+    "luck": 97.4
+   },
+   {
+    "week": "2025-09-22",
+    "questions": 1814,
+    "lead": 8.7,
+    "luck": 100.8
+   },
+   {
+    "week": "2025-09-29",
+    "questions": 1929,
+    "lead": 0.1,
+    "luck": 100.6
+   },
+   {
+    "week": "2025-10-06",
+    "questions": 2056,
+    "lead": 1.4,
+    "luck": 100.9
+   },
+   {
+    "week": "2025-10-13",
+    "questions": 2170,
+    "lead": -14.9,
+    "luck": 103.0
+   },
+   {
+    "week": "2025-10-20",
+    "questions": 2310,
+    "lead": 4.8,
+    "luck": 104.0
+   },
+   {
+    "week": "2025-10-27",
+    "questions": 2488,
+    "lead": -17.6,
+    "luck": 107.9
+   },
+   {
+    "week": "2025-11-03",
+    "questions": 2576,
+    "lead": -8.6,
+    "luck": 108.3
+   },
+   {
+    "week": "2025-11-10",
+    "questions": 2703,
+    "lead": -1.9,
+    "luck": 109.7
+   },
+   {
+    "week": "2025-11-17",
+    "questions": 2798,
+    "lead": 6.2,
+    "luck": 111.4
+   },
+   {
+    "week": "2025-11-24",
+    "questions": 2900,
+    "lead": -21.7,
+    "luck": 114.8
+   },
+   {
+    "week": "2025-12-01",
+    "questions": 2960,
+    "lead": -25.5,
+    "luck": 115.6
+   },
+   {
+    "week": "2025-12-08",
+    "questions": 3038,
+    "lead": -12.8,
+    "luck": 115.7
+   },
+   {
+    "week": "2025-12-15",
+    "questions": 3082,
+    "lead": -13.9,
+    "luck": 116.5
+   },
+   {
+    "week": "2025-12-22",
+    "questions": 3112,
+    "lead": -16.4,
+    "luck": 116.7
+   }
+  ]
+ },
+ "headline": "8.3% less error than frozen Laplace after half a year of lessons",
+ "notes": [
+  "Practice on 3,112 real questions asked from July to December 2025. The method was chosen on these same questions, so the lead is flattering.",
+  "About 80% of the lead comes from kinds of questions it had seen before. A simple table of past yes rates already gets about 70% of it.",
+  "With shuffled outcomes the lead disappears."
+ ],
+ "source": "scripts/killer_practice.py and killer_check.py, 2026-12-29 18:11Z"
+}

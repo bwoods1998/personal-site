@@ -1,5 +1,6 @@
 const $=id=>document.getElementById(id);
 const home=document.body.classList.contains('profile');
+const isGeniuses=document.body.classList.contains('geniuses');
 const profile=['DES','Personal profile','/','blake woods experience education'];
 const projects=[
   profile,
@@ -14,17 +15,25 @@ const kalshi=[
   ['GP','Bot earnings chart','/kalshi/#earnings','performance pnl p&l graph profits'],
   ['POS','Open bets','/kalshi/#positions','holdings positions'],
 ];
-const functions=home?projects:kalshi;
+const geniuses=[
+  profile,['GEN','AI Geniuses','/geniuses/','ai geniuses dgx spark mistral'],
+  ['GP','Does experience make an AI wiser?','/geniuses/#lead','chart practice poincare laplace lead'],
+  ['RUN','Spark run progress','/geniuses/#run','live progress sealed speed eta'],
+  ['BOT','Degen Bots','/kalshi/','bots account balance kalshi'],
+];
+const functions=home?projects:isGeniuses?geniuses:kalshi;
 const security=$('security');
-const current=home?'DES':'BOT';
+const current=home?'DES':isGeniuses?'GEN':'BOT';
+const pagesByCode=[profile,['BOT','Degen Bots','/kalshi/',''],['GEN','AI Geniuses','/geniuses/','']];
 security.onchange=()=>{
   const code=security.value;
   security.value=current;
-  if(code!==current)go(kalshi.find(row=>row[0]===code));
+  const target=pagesByCode.find(row=>row[0]===code);
+  if(code!==current&&target)go(target);
 };
 window.addEventListener('pageshow',()=>{security.value=current});
 const historyKey='function-history';
-const knownCodes=new Set([...projects,...kalshi].map(row=>row[0]));
+const knownCodes=new Set([...projects,...kalshi,...geniuses].map(row=>row[0]));
 const input=$('function');
 const options=[];
 let rows;
@@ -57,7 +66,7 @@ function directory(show,error='',query=''){
   const showAll=projectSearch&&/^KAL(?:BOT(?: INDEX)?|SHI) $/.test(normalized());
   options.forEach((a,i)=>{
     const [code,name, ,aliases]=rows[i];
-    const identifier=code==='DES'?'BLKWD US Equity':code==='BOT'?'KALBOT Index':'';
+    const identifier=code==='DES'?'BLKWD US Equity':code==='BOT'?'KALBOT Index':code==='GEN'?'GENIUS Index':'';
     const words=(identifier+' '+code+' '+name+' '+aliases).toUpperCase();
     const matches=exact?code===query:String(i+1)===query||terms.every(term=>words.includes(term));
     a.hidden=(projectSearch&&code==='DES')||(!showAll&&!matches);
@@ -98,6 +107,8 @@ function renderFunctions(next){
 const guidance={
   DES:'Choose a project using the amber selector. Type KALBOT Index GP and press GO for earnings. The symbols are local to this site.',
   BOT:'KALBOT Index is the site code for the combined bots. GP opens earnings, POS shows open bets and NH opens the live work log.',
+  GEN:'All three start from the same Mistral model, read only news from before each question, and seal every answer before reality grades it. Run badges: RUNNING means on pace, SLOW means more than 15% behind plan over the last hour, STOPPED means no new forecasts for 30 minutes, no update for 10 minutes, or a reported stop. GP opens the lead chart and RUN opens run progress.',
+  RUN:'Clock-time progress: share of questions answered against the straight dashed plan line. Badges: RUNNING means on pace, SLOW means more than 15% behind plan over the last hour, STOPPED means no new forecasts for 30 minutes, no update for 10 minutes, or a reported stop. No scores are shown here.',
   NH:'Enter a number and press GO to read a story. Use ↑ and ↓ to browse, Esc to close. NH ASTRA filters by source. NH restores all agents. MENU selects functions. Pause freezes the feed.',
   GP:'Choose a range, then touch the chart or use Left and Right to inspect a day. Home and End jump to the first and last points.',
   POS:'Select a column heading to sort. Select it again to reverse the order. Cost includes fees.',
@@ -134,10 +145,12 @@ const normalized=()=>input.value.trimStart().toUpperCase().replace(/\s+/g,' ');
 function query(){
   const raw=normalized().trimEnd().replace(/ GO$/,'').replace(/\bMON$/,'NH');
   if(/^KALBOT (I|IN|IND|INDE)$/.test(raw))return 'BOT';
-  const match=raw.match(/^(KALBOT(?: INDEX)?|KALSHI|BLKWD(?: US)?(?: EQUITY)?|WOODS US)(?: (.*))?$/);
+  if(/^GENIUS(?: INDEX)?$/.test(raw))return 'GEN';
+  const match=raw.match(/^(KALBOT(?: INDEX)?|KALSHI|GENIUS(?: INDEX)?|BLKWD(?: US)?(?: EQUITY)?|WOODS US)(?: (.*))?$/);
   if(!match)return raw;
   const profileCode=match[1].startsWith('B')||match[1]==='WOODS US';
-  const key=match[2]||(profileCode?'DES':'BOT');
+  const geniusCode=match[1].startsWith('G');
+  const key=match[2]||(profileCode?'DES':geniusCode?'GEN':'BOT');
   if(profileCode)return key==='DES'?key:raw;
   return key==='DES'?raw:key;
 }
@@ -237,9 +250,9 @@ document.addEventListener('focusin',e=>{
 });
 function route(){
   directory(false);
-  const watch=location.hash==='#watch',family=/^#(family|thread-|new-chat)/.test(location.hash);
+  const watch=!isGeniuses&&location.hash==='#watch',family=!isGeniuses&&/^#(family|thread-|new-chat)/.test(location.hash);
   const linked=functions.find(row=>row[2]===location.pathname+location.hash);
-  const [code,title]=linked||functions[home?0:family?3:watch?2:1];
+  const [code,title]=linked||functions[home?0:isGeniuses?1:family?3:watch?2:1];
   options.forEach((option,i)=>{
     if(functions[i][0]===code)option.setAttribute('aria-current','page');
     else option.removeAttribute('aria-current');

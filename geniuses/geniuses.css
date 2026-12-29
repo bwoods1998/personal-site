@@ -1,0 +1,130 @@
+/* AI Geniuses desk layout, charts, and v10 explanations (measured Bloomberg palette via ../styles.css) */
+:root{--laplace:#ffffff;--pascal:#ff00ff;--poincare:#ffa028}
+#status{color:var(--accent)}
+#status.live{color:var(--sage)}
+#status.warn{color:var(--ink)}
+#status.stop{color:var(--down)}
+.live:before{content:'';display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:currentColor}
+.mast,.row,.foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:3px;align-items:stretch}
+.grid>*{min-width:0}
+section{border:1px solid var(--line);background:#000}
+.markets .score{background:#000;padding:0 10px 8px;display:flex;flex-direction:column}
+.markets h2{margin:0;color:var(--white);font-size:14px;font-weight:500;letter-spacing:normal;text-transform:none}
+.score>.row:first-child,.score>h2{
+  margin:0 -10px;padding:1px 6px;background:var(--bevel);border-top:0;min-height:24px
+}
+@media(min-width:871px){
+  .markets :is(.score>.row:first-child,.score>h2){display:flex;align-items:center;min-height:24px}
+}
+.markets .site-header button{padding:0}
+.markets .site-header #close-help{padding:5px}
+.markets .quote-line{flex-wrap:wrap;row-gap:2px}
+.markets .quote-line>span{white-space:nowrap}
+.markets .site-header .quote-line #status{max-width:100%;white-space:normal}
+
+/* Masthead */
+.markets .mast{padding:6px 2px 4px;align-items:baseline;flex-wrap:wrap;gap:2px 12px}
+.markets .mast h1{font-size:19px;color:var(--white)}
+.markets .mast .tagline{color:var(--ink);font-size:13px}
+
+/* Score & Chart panels */
+#value{font-size:22px;line-height:1.15;letter-spacing:normal;color:#fff;margin:4px 0 1px;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px}
+#value small{display:none}
+#movement{font-size:13px;display:flex;flex-wrap:wrap;gap:0 .45em;font-variant-numeric:tabular-nums;color:var(--muted)}
+#movement *{color:var(--muted)}
+.up{color:var(--sage)!important}.down{color:var(--down)!important}
+.metrics,.axis,.foot{color:var(--muted);font-size:12px}
+.panel-badge{border:0;font:600 12px/1 DeskText,sans-serif;color:#000;background:#ffa028;padding:3px 6px;text-transform:uppercase;white-space:nowrap}
+.panel-badge.live-badge{background:var(--sage);color:#030803}
+.panel-badge.warn-badge{background:#ffa028;color:#000}
+.panel-badge.stop-badge{background:var(--down);color:#000}
+.panel-badge.muted-badge{background:#0051ba;color:#fff}
+
+.plot{position:relative;margin:8px 0 2px;overflow:clip}
+canvas{width:100%;height:236px;display:block;touch-action:pan-y;cursor:crosshair}
+canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+/* Slim 4-number row above Chart 2 with vertical 1px dividers and no wrapping at 390px */
+.metrics.four{display:grid;grid-template-columns:.8fr .6fr 1.5fr .9fr;margin:6px 0 0;padding:0;gap:0}
+.metrics.four>div{color:var(--ink);min-width:0;border-left:1px solid var(--line);padding:0 6px;font-size:12px}
+.metrics.four>div:first-child{border-left:0;padding-left:0}
+.metrics.four>div:last-child{padding-right:0}
+.metrics b{display:block;font-size:14px;line-height:1.2;margin-top:0;font-weight:500;color:#fff;white-space:nowrap}
+
+/* Legend carrying the three names and habits */
+.legend{display:flex;flex-wrap:wrap;gap:3px 12px;margin:4px 0 0;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.legend b{font-weight:600}
+.name-poincare{color:var(--poincare)}
+.name-laplace{color:var(--laplace)}
+.name-pascal{color:var(--pascal)}
+.swatch{display:inline-block;width:12px;height:2px;vertical-align:middle}
+.swatch.poincare{background:var(--poincare)}
+.swatch.laplace{background:var(--laplace)}
+.swatch.pascal{background:var(--pascal)}
+
+/* Explain this chart buttons and panels (v10 template) */
+.note{margin:4px 0 0;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.desk .explain-key{background:#262626;border:1px solid #424242;color:var(--ink);font-size:14px;padding:4px 10px;min-height:28px}
+.desk .explain-key:hover{background:#0c2b49;color:#fff}
+.desk .explain-key[aria-expanded=true]{background:#0051ba;color:#fff;border-color:#0051ba}
+.explain[hidden]{display:none}
+.explain{padding:2px 12px 6px}
+.explain ol{list-style:none;margin:0;padding:0;counter-reset:n}
+.explain li{counter-increment:n;padding:9px 0 10px;break-inside:avoid}
+.explain h3{margin:0 0 3px;font:500 16px/1.25 DeskText,sans-serif;color:var(--ink);text-transform:none;letter-spacing:0}
+.explain h3::before{content:counter(n) ") ";color:#fff}
+.explain p{margin:0;font-size:16px;line-height:1.45;color:#e6e6e6}
+.explain dfn{font-style:normal;color:#fff;border-bottom:1px dotted var(--ink)}
+.explain p b{font-weight:600}
+
+/* Footer */
+.foot{padding:8px 2px 14px;font-size:13px;color:var(--muted)}
+.foot #share{color:var(--blue);background:none;border:0;font-size:13px;padding:4px 6px}
+.foot #share:hover{text-decoration:underline;background:none}
+
+/* Responsive layout: phone 1-col under own chart, tablet 2-col under own chart, desktop 3-col below both */
+@media(max-width:870px){
+  .markets .console{max-width:760px}
+  .grid{grid-template-columns:1fr;gap:6px}
+}
+@media(max-width:570px){
+  .markets .score{padding:0 8px 8px}
+  .score>.row:first-child,.score>h2{margin:0 -8px}
+  .markets .mast{padding:5px 2px 4px}
+  .markets .mast h1{font-size:19px}
+  .markets .mast .tagline{font-size:14px}
+  .markets h2{font-size:14px}
+  #value{font-size:21px;margin:4px 0 1px}
+  #movement,.legend,.note{font-size:14px}
+  .metrics.four>div{padding:0 5px;font-size:12px}
+  .metrics.four>div:first-child{padding-left:0}
+  .metrics.four>div:last-child{padding-right:0}
+  .metrics b{font-size:13px}
+  canvas{height:224px}
+  .explain{padding:2px 8px 4px}
+  .explain li+li{border-top:1px solid #262626}
+  .markets .foot{flex-wrap:wrap;font-size:13px}
+}
+@media(max-width:360px){
+  .metrics.four{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:4px}
+  .metrics.four>div:nth-child(3){border-left:0;padding-left:0}
+  .metrics b{font-size:13px}
+}
+@media(min-width:571px){
+  .explain ol{columns:2;column-gap:26px;column-rule:1px solid #424242}
+}
+@media(min-width:871px){
+  #lead{grid-area:1/1}
+  #run{grid-area:1/2}
+  #explain-lead{grid-area:2/1/auto/-1}
+  #explain-run{grid-area:3/1/auto/-1}
+  .explain ol{columns:3}
+  .explain p{font-size:15px}
+}
+@media(pointer:coarse),(max-width:730px){
+  .desk .explain-key{min-height:44px;padding:4px 14px}
+  .foot a{display:inline-flex;align-items:center;min-height:44px}
+  .desk #share{min-height:44px;padding-inline:14px}
+}
